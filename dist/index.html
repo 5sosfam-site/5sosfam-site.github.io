@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="5 Seconds of Summer 2026 turne takvimi, şehir setlist’leri ve sürpriz şarkı arşivi.">
+<title>Everyone’s a Star! · 5SOS Turne Arşivi</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script><script defer src="catalog.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap bar"><a class="wordmark" href="#turne">5SOS<span>★</span></a><nav aria-label="Bölümler"><a href="#turne">Turne</a><a href="#sarkilar">Şarkılar</a></nav><span class="edition">2026 / FAN ARŞİVİ</span></div></header>
+<section class="hero"><div class="wrap intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p><h1>EVERYONE’S<br><em>A STAR!</em></h1><p class="subtitle">Şehir şehir setlist’ler, sürpriz şarkılar ve turnenin değişen yüzü.</p><a class="primary" href="#tour-content">Turneyi keşfet</a></div><div class="art" aria-hidden="true"><div class="orbit"></div><span class="big-star">★</span><span class="spark pink">✦</span><span class="spark blue">✦</span><span class="spark small">★</span></div></div></section>
+<main class="wrap" id="tour-content">
+<div id="stats" class="stats"></div>
+<section id="tour-panel" aria-labelledby="tour-title">
+<div class="heading"><div><p class="tag">26 MART — 6 ARALIK 2026</p><h2 id="tour-title">Turne takvimi</h2></div></div>
+<div class="controls"><label>Şehir, mekân veya şarkı<input id="tour-search" type="search" placeholder="Örn. Jakarta"></label><label>Bölge<select id="region"><option value="">Tüm bölgeler</option><option>Avrupa</option><option>Kuzey Amerika</option><option>Latin Amerika</option><option>Okyanusya</option><option>Asya</option></select></label><label>Etkinlik türü<select id="kind"><option value="">Tüm etkinlikler</option><option value="Concert">Konser</option><option>Festival</option><option>Afterparty</option></select></label></div>
+<p id="tour-count" class="muted" aria-live="polite"></p><div id="events"></div>
+</section>
+<section id="songs-panel" hidden aria-labelledby="songs-title">
+<div class="heading"><div><p class="tag">ŞARKI ARŞİVİ</p><h2 id="songs-title">Sürpriz şarkılar</h2></div></div>
+<p class="muted">Sayaçlar, sürpriz şarkı olarak kaydedilen konser gecelerini gösterir. Ana set, encore ve ayrı etkinlikler sürpriz sayısına yalnızca o gece sürpriz olarak kaydedilen bir performans varsa eklenir.</p>
+<div id="ranking" class="ranking"></div>
+<div class="section-head"><h3>Albümlere göre katalog</h3><a href="https://open.spotify.com/intl-tr/artist/5Rl15oVamLq7FbSb0NNBNy/discography/all" target="_blank" rel="noopener">Spotify diskografisi</a></div>
+<div class="controls"><label>Şarkı ara<input id="song-search" type="search" placeholder="Örn. Start Over"></label><label>Performans durumu<select id="song-filter"><option value="">Tüm şarkılar</option><option value="surprise">Sürpriz olarak çalındı</option><option value="notyet">Turne setlerinde kaydı yok</option><option value="main">Ana set / encore</option><option value="other">Festival / ekstra / solo</option></select></label></div>
+<p class="muted" id="song-count" aria-live="polite"></p><div id="albums"></div>
+</section>
+</main>
+<footer class="wrap footer"><p>5SOS hayran arşivi · 2026</p><p>Turne ve setlist verisi paylaşılan çalışma kitabından derlendi. Albüm kataloğu <a href="https://open.spotify.com/intl-tr/artist/5Rl15oVamLq7FbSb0NNBNy/discography/all">Spotify</a> yayınlarına dayanıyor.</p></footer>
+<dialog id="details" aria-labelledby="detail-title"><form method="dialog"><button class="close" aria-label="Kapat">×</button></form><div id="detail-content"></div></dialog>
+</body>
+</html>
