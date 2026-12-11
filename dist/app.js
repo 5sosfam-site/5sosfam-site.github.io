@@ -4,29 +4,31 @@ const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (symbol) =>
 const key = (value) => String(value).normalize('NFD').replace(/\p{Diacritic}/gu,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,'');
 const cityName = (event) => event.city.replace(/\s*\(N[123]\)$/,'');
-const labelKind = (kind) => kind === 'Concert' ? 'Konser' : kind;
-const formatDate = (date, options) => new Intl.DateTimeFormat('tr-TR',
+const labelKind = (kind) => kind;
+const formatDate = (date, options) => new Intl.DateTimeFormat('en-GB',
   {...options,timeZone:'UTC'}).format(new Date(date));
 const dateLabel = (date) => formatDate(date,{day:'numeric',month:'short'});
 const fullDate = (date) => formatDate(date,{day:'numeric',month:'long',year:'numeric'});
 const dialog = $('details');
 const content = $('detail-content');
 const sources = {
-  '2026-04-28': ['Assago setlist kaydı','https://www.setlist.fm/setlist/5-seconds-of-summer/2026/unipol-forum-assago-italy-634e129b.html'],
-  '2026-11-29': ['Manila setlist kaydı','https://www.setlist.fm/setlist/5-seconds-of-summer/2026/mall-of-asia-arena-pasay-city-philippines-6372a68b.html'],
-  '2026-12-06': ['@DigestEASTour gönderisi','https://x.com/DigestEASTour/status/2129596373771366778']
+  '2026-04-28': ['Assago setlist source','https://www.setlist.fm/setlist/5-seconds-of-summer/2026/unipol-forum-assago-italy-634e129b.html'],
+  '2026-11-29': ['Manila setlist source','https://www.setlist.fm/setlist/5-seconds-of-summer/2026/mall-of-asia-arena-pasay-city-philippines-6372a68b.html'],
+  '2026-12-06': ['@DigestEASTour post','https://x.com/DigestEASTour/status/2129596373771366778']
 };
 const solo = TOUR.base.slice(14,18);
 const main = new Set([...TOUR.base.filter((song) => !solo.includes(song)), "Don't Stop"].map(key));
 const concertEvents = TOUR.events.filter((event) => event.kind === 'Concert');
+const pastEvents = [...TOUR.events];
+TOUR.events.push(...TOUR.upcoming);
 const appearances = new Map();
 for(const event of TOUR.events) {
   if(event.date === '2026-04-28') {
     event.surprise = ['Start Over'];
     event.solo = true;
   }
-  event.region = event.date < '2026-05-15' ? 'Avrupa' : event.date < '2026-09-01' ? 'Kuzey Amerika'
-    : event.date < '2026-10-01' ? 'Latin Amerika' : event.date < '2026-11-08' ? 'Okyanusya' : 'Asya';
+  event.region = event.upcoming ? (event.city==='Mumbai'?'Asia':['Tempe','Austin','Las Vegas (Paradise)'].includes(event.city)?'North America':'Europe') : event.date < '2026-05-15' ? 'Europe' : event.date < '2026-09-01' ? 'North America'
+    : event.date < '2026-10-01' ? 'Latin America' : event.date < '2026-11-08' ? 'Oceania' : 'Asia';
   for(const song of event.surprise) {
     const id = key(song);
     if(!appearances.has(id)) appearances.set(id,{song,events:[]});
@@ -38,7 +40,7 @@ const chart = [...appearances.values()].filter(({song})=>song !== 'SOLOSOS')
 const lolla = ["Not OK","No. 1 Obsession","Teeth","Easier","More","She’s Kinda Hot","Boyband","Telephone Busy","Evolve","Everyone’s a Star!","Amnesia","Ghost of You","I'm Scared I'll Never Sleep Again","Teenage Dream","She Looks So Perfect","Youngblood"];
 const extra = new Set([...solo,'High'].map(key));
 const groups = [
- ['surprise','Sürpriz'],['main','Ana set / encore'],['other','Festival / ekstra / solo'],['notyet','Kayıt yok']
+ ['surprise','Played as a surprise'],['main','Main set / encore'],['other','Festival / extra / solo'],['notyet','Not yet recorded']
 ];
 const seenTracks = new Set();
 const catalog = ALBUMS.map(([title,id,listing])=>({title,id,songs:listing.split('|').filter(song=>{
@@ -61,10 +63,10 @@ function setlist(event) {
     const type = index>=24 ? 'Encore' : index>=14 && index<18 ? 'SOLOSOS' : '';
     rows.push({song,type});
     if(original==='Amnesia'){
-      if(event.date==='2026-11-19') rows.push({song:'High',type:'Ekstra'});
+      if(event.date==='2026-11-19') rows.push({song:'High',type:'Extra'});
       for(const surprise of event.surprise){
-        if(surprise==='SOLOSOS') rows.push(...solo.map(song=>({song,type:'Sürpriz · SOLOSOS'})));
-        else rows.push({song:surprise,type:'Sürpriz'});
+        if(surprise==='SOLOSOS') rows.push(...solo.map(song=>({song,type:'Surprise · SOLOSOS'})));
+        else rows.push({song:surprise,type:'Surprise'});
       }
     }
   }
@@ -75,21 +77,22 @@ function renderTour(){
   const query = key($('tour-search').value);
   const region = $('region').value;
   const kind = $('kind').value;
+  const showStatus = $('show-status').value;
   const list = TOUR.events.filter(event=>
-    (!region||event.region===region) && (!kind||event.kind===kind) &&
-    (!query||key([event.city,event.venue,event.surprise.join(' '),event.club?'CLUBSOS':'',
+    (!showStatus || showStatus === (event.upcoming?'upcoming':'played')) && (!region||event.region===region) && (!kind||event.kind===kind) &&
+    (!query||key([event.city,event.venue,event.festival||'',event.surprise.join(' '),event.club?'CLUBSOS':'',
       event.date==='2026-07-30'?'Lollapalooza':event.date==='2026-07-05'?'Cowboys Music Fest':''].join(' ')).includes(query)));
-  $('tour-count').textContent = list.length + ' etkinlik';
+  $('tour-count').textContent = list.length + (list.length===1?' event':' events');
   let month = '';
   $('events').innerHTML = list.map(event=>{
     const next = event.date.slice(0,7);
-    const heading = next===month?'':'<h3 class="month">'+formatDate(event.date,{month:'long'})+'</h3>';
+    const heading = next===month?'':'<h3 class="month">'+formatDate(event.date,{month:'long',year:'numeric'})+'</h3>';
     month = next;
-    const venue = event.venue==='TBA'?'Mekân kaydı yok':event.venue;
-    return heading + '<button class="event" data-event="'+TOUR.events.indexOf(event)+'"><time datetime="'+event.date+'">'+dateLabel(event.date)+
+    const venue = event.venue==='TBA'?'Venue unavailable':event.venue;
+    return heading + '<button class="event" data-event="'+TOUR.events.indexOf(event)+'"><time datetime="'+event.date+'">'+(event.end ? dateLabel(event.date)+'–'+event.end.slice(-2) : dateLabel(event.date))+
       '</time><span><strong>'+escapeHTML(event.city)+'</strong><small>'+escapeHTML(venue)+'</small></span><span class="event-song">'+
-      escapeHTML(event.surprise.join(' + '))+'</span><span class="pill '+(event.kind==='Concert'?'':'special')+'">'+labelKind(event.kind)+'</span></button>';
-  }).join('') || '<p class="muted">Bu filtrelerle eşleşen etkinlik yok.</p>';
+      escapeHTML(event.surprise.join(' + '))+'</span><span class="pill '+(event.kind==='Concert'?'':'special')+'">'+(event.upcoming?'Upcoming · ':'')+labelKind(event.kind)+'</span></button>';
+  }).join('') || '<p class="muted">No events match these filters.</p>';
 }
 
 function status(song){
@@ -108,13 +111,13 @@ function renderSongs(){
     const tracks=album.songs.filter(song=>key(song).includes(query)&&(!filter||status(song).includes(filter)));
     if(!tracks.length) return '';
     count+=tracks.length;
-    return '<details class="album" '+(query||filter||album===catalog[0]?'open':'')+'><summary>'+escapeHTML(album.title)+' <small>· '+tracks.length+' şarkı</small></summary><div class="tracks">'+tracks.map(song=>{
+    return '<details class="album" '+(query||filter||album===catalog[0]?'open':'')+'><summary>'+escapeHTML(album.title)+' <small>· '+tracks.length+' songs</small></summary><div class="tracks">'+tracks.map(song=>{
       const count=appearances.get(key(song))?.events.length;
-      const labels=groups.filter(([id])=>status(song).includes(id)).map(([id,label])=>id==='surprise'?count+'× sürpriz':label);
+      const labels=groups.filter(([id])=>status(song).includes(id)).map(([id,label])=>id==='surprise'?count+'× surprise':label);
       return '<button class="song" data-song="'+escapeHTML(song)+'"><span>'+escapeHTML(song)+'</span><span>'+labels.join(' · ')+'</span></button>';
-    }).join('')+(album.id?'<a href="https://open.spotify.com/album/'+album.id+'" target="_blank" rel="noopener">Spotify’da albümü aç</a>':'')+'</div></details>';
-  }).join('')||'<p class="muted">Eşleşen şarkı yok.</p>';
-  $('song-count').textContent=count+' şarkı';
+    }).join('')+(album.id?'<a href="https://open.spotify.com/album/'+album.id+'" target="_blank" rel="noopener">Open album on Spotify</a>':'')+'</div></details>';
+  }).join('')||'<p class="muted">No songs match these filters.</p>';
+  $('song-count').textContent=count+' songs';
 }
 function showDetail(html){
   content.innerHTML=html;
@@ -127,20 +130,20 @@ function showCity(event){
   showDetail('<p class="tag">'+event.region+'</p><h2 id="detail-title">'+escapeHTML(city)+'</h2>'+dates.map(item=>{
     const index=TOUR.events.indexOf(item);
     const selected=event===item;
-    const soloNote=item.solo?'SOLOSOS ana set bölümü':item.surprise.includes('SOLOSOS')?'SOLOSOS sürpriz bölüm':item.solo===false?'SOLOSOS ana sette yok':'SOLOSOS bilgisi yok';
-    const special=item.date==='2026-07-30'?'Lollapalooza':item.date==='2026-07-05'?'Cowboys Music Fest':item.club?'CLUBSOS afterparty':'';
-    return '<article class="detail-card"><h3>'+fullDate(item.date)+'</h3><p class="detail-meta">'+escapeHTML((item.venue==='TBA'?'Mekân kaydı yok':item.venue)+' · '+labelKind(item.kind))+
-      (special?' · '+special:'')+'</p><p>'+(item.surprise.length?'★ '+escapeHTML(item.surprise.join(' + ')):(item.kind==='Concert'?'Sürpriz şarkı kaydı yok':''))+
-      '</p>'+(item.kind==='Concert'?'<p class="muted">'+soloNote+'</p>':'')+
-      '<button class="set-button" data-set="'+index+'" aria-expanded="false" aria-controls="set-'+index+'"'+(selected?' autofocus':'')+'>Setlist</button><div id="set-'+index+'" hidden></div></article>';
+    const soloNote=item.solo?'SOLOSOS in the main set':item.surprise.includes('SOLOSOS')?'SOLOSOS as the surprise segment':item.solo===false?'SOLOSOS absent from the main set':'SOLOSOS status unavailable';
+    const special=item.date==='2026-07-30'?'Lollapalooza':item.date==='2026-07-05'?'Cowboys Music Fest':item.club?'CLUBSOS afterparty':item.festival || '';
+    return '<article class="detail-card"><h3>'+fullDate(item.date)+(item.end?' – '+dateLabel(item.end):'')+'</h3><p class="detail-meta">'+escapeHTML((item.venue==='TBA'?'Venue unavailable':item.venue)+' · '+labelKind(item.kind))+
+      (special?' · '+special:'')+'</p><p>'+(item.surprise.length?'★ '+escapeHTML(item.surprise.join(' + ')):(item.kind==='Concert'?'No surprise song on record':''))+
+      '</p>'+(item.kind==='Concert'&&!item.upcoming?'<p class="muted">'+soloNote+'</p>':'')+
+      (item.upcoming?'<p class="muted">Upcoming show · setlist available after the event.</p>':'<button class="set-button" data-set="'+index+'" aria-expanded="false" aria-controls="set-'+index+'"'+(selected?' autofocus':'')+'>Setlist</button><div id="set-'+index+'" hidden></div>')+'</article>';
   }).join(''));
 }
 function showSong(song){
   const hits=appearances.get(key(song))?.events||[];
   const labels=groups.filter(([id])=>status(song).includes(id)).map(([,label])=>'<span class="pill">'+label+'</span>').join('');
   const dates=hits.map(event=>'<button class="song" data-event="'+TOUR.events.indexOf(event)+'"><span>'+escapeHTML(event.city)+'</span><span>'+fullDate(event.date)+'</span></button>').join('');
-  showDetail('<p class="tag">ŞARKI ARŞİVİ</p><h2 id="detail-title">'+escapeHTML(song)+'</h2><p class="chips">'+labels+
-    '</p><p>'+hits.length+' sürpriz performans</p>'+dates+'<p><a href="https://open.spotify.com/search/'+encodeURIComponent('5 Seconds of Summer '+song)+'" target="_blank" rel="noopener">Spotify’da ara</a></p>');
+  showDetail('<p class="tag">SONG ARCHIVE</p><h2 id="detail-title">'+escapeHTML(song)+'</h2><p class="chips">'+labels+
+    '</p><p>'+hits.length+' surprise appearances</p>'+dates+'<p><a href="https://open.spotify.com/search/'+encodeURIComponent('5 Seconds of Summer '+song)+'" target="_blank" rel="noopener">Search on Spotify</a></p>');
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
@@ -156,28 +159,30 @@ document.addEventListener('click',event=>{
     if(!panel.hidden && !panel.hasChildNodes()){
       const rows=setlist(item);
       panel.innerHTML=(rows.length?'<ol class="setlist">'+rows.map(({song,type})=>'<li>'+escapeHTML(song)+(type?' <small>· '+type+'</small>':'')+'</li>').join('')+'</ol>'
-        :'<img class="set-poster" src="clubsos.jpg" alt="Chicago CLUBSOS afterparty setlist posteri">')+
-        (item.date==='2026-07-30'?'<details><summary>Festival posterini gör</summary><img class="set-poster" src="lollapalooza.jpg" alt="30 Temmuz Lollapalooza setlist posteri"></details>':'')+
-        (item.kind==='Concert'&&!sources[item.date]?'<p class="muted">Çalışma kitabındaki ana set, tarih değişiklikleri ve geceye özel kayıtlardan derlendi.</p>':'')+
+        :'<img class="set-poster" src="clubsos.jpg" alt="Chicago CLUBSOS afterparty setlist poster">')+
+        (item.date==='2026-07-30'?'<details><summary>View festival setlist poster</summary><img class="set-poster" src="lollapalooza.jpg" alt="July 30 Lollapalooza setlist poster"></details>':'')+
+        (item.kind==='Concert'&&!sources[item.date]?'<p class="muted">Reconstructed from the tour’s base set, dated changes and show notes.</p>':'')+
         (sources[item.date]?'<p><a target="_blank" rel="noopener" href="'+sources[item.date][1]+'">'+sources[item.date][0]+'</a></p>':'');
     }
   }
 });
-for(const id of ['tour-search','region','kind']) $(id).addEventListener('input',renderTour);
+for(const id of ['tour-search','region','kind','show-status']) $(id).addEventListener('input',renderTour);
 for(const id of ['song-search','song-filter']) $(id).addEventListener('input',renderSongs);
 function navigate(){
-  const songs=location.hash==='#sarkilar';
-  $('tour-panel').hidden=songs;
+  const songs=location.hash==='#songs';
+  const passport=location.hash==='#passport';
+  $('tour-panel').hidden=songs||passport;
+  $('passport-panel').hidden=!passport;
   $('songs-panel').hidden=!songs;
   document.querySelectorAll('nav a').forEach(link=>{
-    if(link.getAttribute('href')===(songs?'#sarkilar':'#turne')) link.setAttribute('aria-current','page');
+    if(link.getAttribute('href')===(songs?'#songs':passport?'#passport':'#tour')) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
-  if(songs || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
+  if(songs || passport || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',navigate);
 $('ranking').innerHTML=chart.map(({song,events})=>'<button class="rank" data-song="'+escapeHTML(song)+'"><strong>'+events.length+'×</strong>'+escapeHTML(song)+'</button>').join('');
-$('stats').innerHTML=[[concertEvents.length,'Turne konseri'],[new Set(concertEvents.map(cityName)).size,'Konser durağı'],[chart.length,'Farklı sürpriz şarkı']]
+$('stats').innerHTML=[[concertEvents.length,'Played concerts'],[new Set(concertEvents.map(cityName)).size,'Visited concert cities'],[chart.length,'Unique surprise songs']]
   .map(([value,label])=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
 renderTour();
 renderSongs();
