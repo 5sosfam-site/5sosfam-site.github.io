@@ -325,8 +325,8 @@ function pageStamps(page){return chosenStamps.slice((page-1)*stampsPerPage,page*
 function passportSheet(page,editable){
   const shows=pageStamps(page);
   return '<div class="book-page"><h3>Tour stamps · '+page+'</h3>'+
-    (!shows.length?'<p>Your concert stamps will appear here.</p>':'')+
-    '<div class="stamp-paper"><span class="passport-oval-logo stamp-watermark" aria-hidden="true"><img src="'+coverLogoSources[1]+'" alt=""></span>'+
+    '<div class="stamp-paper">'+(!shows.length?'<p class="stamp-empty">Your concert stamps will appear here.</p>':'')+
+    '<span class="passport-oval-logo stamp-watermark" aria-hidden="true"><img src="'+coverLogoSources[1]+'" alt=""></span>'+
     '<img class="stamp-tally" src="'+coverLogoSources[0]+'" alt=""><div class="stamp-field">'+shows.map((show,index)=>{
       const id=stampKey(show);
       const [x,y]=stampPosition(id,index);
@@ -497,10 +497,12 @@ function loadPassportLogos(){
     image.src=src;
   })));
 }
+const passportExportWidth=1200;
+const passportExportHeight=1500;
 function drawPassportPage(page,logos){
   const canvas=document.createElement('canvas');
-  canvas.width=1200;
-  canvas.height=page?720:1500;
+  canvas.width=passportExportWidth;
+  canvas.height=passportExportHeight;
   const ctx=canvas.getContext('2d');
   ctx.fillStyle=page?'#faf0d9':coverPaper;
   ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -529,14 +531,14 @@ function drawPassportPage(page,logos){
     ctx.save();
     ctx.globalCompositeOperation='multiply';
     ctx.globalAlpha=.11;
-    drawOval(440,287,320,146);
+    drawOval(440,717,320,146);
     ctx.globalAlpha=.17;
-    ctx.drawImage(tally,1073,606,92,70);
+    ctx.drawImage(tally,1055,1370,92,70);
     ctx.restore();
     pageStamps(page).forEach((show,index)=>{
       const [px,py]=stampPosition(stampKey(show),index);
-      const x=180+840*px,y=285+300*py;
-      ctx.save();ctx.translate(x-116,y-102);ctx.scale(1.29,1.29);
+      const x=240+720*px,y=355+880*py;
+      ctx.save();ctx.translate(x-153,y-136);ctx.scale(1.7,1.7);
       paintPassportStamp(ctx,show);
       ctx.restore();
     });
@@ -562,10 +564,10 @@ $('passport-png').addEventListener('click',async ()=>{
     if(pages[0]===0) image=drawPassportPage(0,logos);
     else{
       image=document.createElement('canvas');
-      image.width=1200;
-      image.height=720*pages.length;
+      image.width=passportExportWidth;
+      image.height=passportExportHeight*pages.length;
       const context=image.getContext('2d');
-      pages.forEach((page,index)=>context.drawImage(drawPassportPage(page,logos),0,index*720));
+      pages.forEach((page,index)=>context.drawImage(drawPassportPage(page,logos),0,index*passportExportHeight));
     }
     image.toBlob(blob=>{
       if(blob) downloadPassport(blob,'png');

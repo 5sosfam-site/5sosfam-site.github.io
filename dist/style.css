@@ -239,3 +239,34 @@ body{isolation:isolate}
   .ticket-seat{gap:.35rem}
   .ticket-preview{max-width:310px}
 }
+.era-hero .intro{
+  isolation:isolate;
+  grid-template-columns:minmax(0,1fr);
+  min-height:clamp(300px,50vw,466px);
+  background:#19151e;
+}
+.era-hero .intro::before{
+  z-index:-2;mask-image:none;
+  background:url("tracker-background.jpg") repeat-x center / auto 100%;
+  opacity:.48;
+}
+.era-hero .intro::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#1a1423e8 0%,#1a14237f 42%,transparent 78%),
+    linear-gradient(0deg,#17121de0,transparent 45%);
+}
+.era-hero .hero-copy{justify-self:start;width:min(100%,490px)}
+.era-hero .hero-copy progress,.era-hero .progress-line{max-width:365px}
+@media(max-width:500px){
+  .era-hero .intro::after{background:linear-gradient(90deg,#1a1423c2,#1a142348),linear-gradient(0deg,#17121dc0,transparent 55%)}
+}
+
+#passport-book .book-page{
+  width:calc(100% - 2rem);max-width:430px;aspect-ratio:4/5;
+  min-height:0;margin:1rem auto;padding:clamp(.6rem,2.3vw,1rem);
+  display:grid;grid-template-rows:auto minmax(0,1fr);gap:.4rem;align-content:normal;
+}
+#passport-book .book-page h3{margin:0}
+#passport-book .stamp-paper{height:100%}
+#passport-book .stamp-field{inset-block:min(22%,76px)}
+.stamp-empty{position:relative;margin:.7rem;text-align:center}
