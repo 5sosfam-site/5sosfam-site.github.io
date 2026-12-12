@@ -131,15 +131,22 @@ function status(song){
 function renderSongs(){
   const query = key($('song-search').value);
   const filter = $('song-filter').value;
+  for(const button of $('song-quick-filters').querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String(button.dataset.songFilter===filter));
+  }
   let count=0;
   $('albums').innerHTML=catalog.map(album=>{
     const tracks=album.songs.filter(song=>key(song).includes(query)&&(!filter||status(song).includes(filter)));
     if(!tracks.length) return '';
     count+=tracks.length;
-    return '<details class="album" '+(query||filter||album===catalog[0]?'open':'')+'><summary>'+escapeHTML(album.title)+' <small>· '+tracks.length+' songs</small></summary><div class="tracks">'+tracks.map(song=>{
-      const count=appearances.get(key(song))?.events.length;
+    const albumPlayed=album.songs.filter(song=>status(song).includes('surprise')).length;
+    const albumProgress='<p class="album-progress"><span>'+albumPlayed+' / '+album.songs.length+' played</span><progress value="'+albumPlayed+'" max="'+album.songs.length+'" aria-label="Album tracks played as surprise songs"></progress></p>';
+    return '<details class="album" '+(query||filter||album===catalog[0]?'open':'')+'><summary>'+escapeHTML(album.title)+' <small>· '+tracks.length+' songs</small></summary>'+albumProgress+'<div class="tracks">'+tracks.map(song=>{
+      const hits=appearances.get(key(song))?.events||[];
+      const count=hits.length;
+      const places=hits.slice(0,3).map(event=>cityName(event)+' '+dateLabel(event.date)).join(' · ');
       const labels=groups.filter(([id])=>status(song).includes(id)).map(([id,label])=>id==='surprise'?count+'× surprise':label);
-      return '<button class="song" data-song="'+escapeHTML(song)+'"><span>'+escapeHTML(song)+'</span><span>'+labels.join(' · ')+'</span></button>';
+      return '<button class="song" data-song="'+escapeHTML(song)+'"><span>'+escapeHTML(song)+(places?'<small class="track-places">'+escapeHTML(places)+(count>3?' · +'+(count-3)+' more':'')+'</small>':'')+'</span><span>'+labels.join(' · ')+'</span></button>';
     }).join('')+(album.id?'<a href="https://open.spotify.com/album/'+album.id+'" target="_blank" rel="noopener">Open album on Spotify</a>':'')+'</div></details>';
   }).join('')||'<p class="muted">No songs match these filters.</p>';
   $('song-count').textContent=count+' songs';
@@ -218,6 +225,16 @@ function navigate(){
   if(songs || passport || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',navigate);
+$('songs-played').textContent=catalog.flatMap(album=>album.songs).filter(song=>status(song).includes('surprise')).length;
+$('songs-notyet').textContent=catalog.flatMap(album=>album.songs).filter(song=>status(song).includes('notyet')).length;
+$('song-quick-filters').addEventListener('click',event=>{
+  const button=event.target.closest('[data-song-filter]');
+  if(!button) return;
+  const select=$('song-filter');
+  select.value=select.value===button.dataset.songFilter?'':button.dataset.songFilter;
+  $('song-search').value='';
+  renderSongs();
+});
 const rankedGroups=new Map();
 for(const entry of chart){
   const frequency=entry.events.length;

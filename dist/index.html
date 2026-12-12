@@ -43,7 +43,7 @@
 <section id="songs-panel" hidden aria-labelledby="songs-title">
 <div class="heading"><div><p class="tag">SONG ARCHIVE</p><h2 id="songs-title">Surprise songs</h2></div></div>
 <p class="muted">Counts show nights when a track was recorded as the surprise song.</p>
-<div class="songs-layout"><section class="window count-window"><h3 class="titlebar">PLAY_COUNT_CHART <span aria-hidden="true">★</span></h3><div id="ranking" class="ranking"></div></section><div class="catalog-panel">
+<div class="songs-layout"><div class="songs-overview"><div id="song-quick-filters" class="song-quick-filters" role="group" aria-label="Surprise song filters"><button type="button" data-song-filter="surprise" aria-pressed="false"><strong id="songs-played"></strong>Played</button><button type="button" data-song-filter="notyet" aria-pressed="false"><strong id="songs-notyet"></strong>Not Yet</button></div><section class="window count-window"><h3 class="titlebar">PLAY_COUNT_CHART <span aria-hidden="true">★</span></h3><div id="ranking" class="ranking"></div></section></div><div class="catalog-panel">
 <div class="section-head"><h3>Browse by album</h3><a href="https://open.spotify.com/intl-tr/artist/5Rl15oVamLq7FbSb0NNBNy/discography/all" target="_blank" rel="noopener">Spotify discography</a></div>
 <div class="controls"><label>Search songs<input id="song-search" type="search" placeholder="e.g. Start Over"></label><label>Performance status<select id="song-filter"><option value="">All songs</option><option value="surprise">Played as a surprise</option><option value="notyet">Not yet recorded</option><option value="main">Main set / encore</option><option value="other">Festival / extra / solo</option></select></label></div>
 <p class="muted" id="song-count" aria-live="polite"></p><div id="albums"></div></div></div>
@@ -53,13 +53,13 @@
 <div class="passport-layout">
 <section class="window"><div class="titlebar">PASSPORT.EXE <span aria-hidden="true">★</span></div>
 <div id="passport-book"></div><p id="stamp-help" class="stamp-help muted" hidden>Select a stamp to delete it. Drag it or use the arrow keys to move it.</p>
-<div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div>
+<div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div><div class="padded passport-edit-controls"><button id="passport-edit" type="button" aria-controls="stamp-editor" aria-expanded="false" class="primary">Edit passport</button><div id="stamp-editor" hidden><label for="stamp-date">Choose a concert city and date</label><select id="stamp-date"></select><button id="stamp-add" type="button">Add stamp</button><button id="stamp-delete" type="button" disabled>Delete selected stamp</button></div></div>
+<p id="passport-note" class="passport-note" role="status"></p>
 </section>
 <div class="passport-tools">
-<section class="window"><div class="titlebar">ADD A STAMP <span aria-hidden="true">✦</span></div><div class="padded"><button id="passport-edit" type="button" class="primary">Edit passport</button><div id="stamp-editor" hidden><label for="stamp-date">Choose a concert city and date</label><select id="stamp-date"></select><button id="stamp-add" type="button">Add stamp</button><button id="stamp-delete" type="button" disabled>Delete selected stamp</button></div></div></section>
-<section class="window"><div class="titlebar">SAVE & RESTORE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Download PNG</button><button id="passport-print" type="button">Download PDF</button>
+<section class="window"><div class="titlebar">SAVE_PASSPORT.EXE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Download PNG</button><button id="passport-print" type="button">Download PDF</button>
 <label for="passport-id">Passport ID</label><input id="passport-id" readonly><label for="passport-code">Backup code</label><input id="passport-code" readonly><button id="passport-copy" type="button">Copy code</button>
-<label for="passport-import">Restore from a code</label><input id="passport-import" placeholder="Paste your passport code"><button id="passport-restore" type="button">Restore stamps</button><p class="muted">Stamps are saved in this browser. Keep your code to restore them on another device.</p><p id="passport-note" aria-live="polite"></p>
+<label for="passport-import">Restore from a code</label><input id="passport-import" placeholder="Paste your passport code"><button id="passport-restore" type="button">Restore stamps</button><p class="muted">Stamps are saved in this browser. Keep your code to restore them on another device.</p>
 </div></section>
 </div></div>
 </section>
