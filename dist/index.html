@@ -9,14 +9,14 @@
 <script defer src="data.js"></script><script defer src="catalog.js"></script><script defer src="app.js"></script><script defer src="tracker.js"></script>
 </head>
 <body>
-<header class="top"><div class="wrap bar"><a class="wordmark" href="#tour">5SOS<span>★</span></a><span class="edition">2026–27 WORLD TOUR ARCHIVE</span></div></header>
+<header class="top"><div class="wrap bar"><a class="wordmark" href="#tour">5SOS<span>★</span></a><span class="edition">2026–27 WORLD TOUR ARCHIVE</span><a class="spotify-top" href="https://open.spotify.com/artist/5Rl15oVamLq7FbSb0NNBNy" target="_blank" rel="noopener">♫ <span>5SOS on Spotify</span></a></div></header>
 <div class="wrap masthead">
 <section class="window hero" aria-labelledby="hero-title">
 <div class="titlebar"><span>WORLD_TOUR_TRACKER.EXE</span><span aria-hidden="true">✦ ★ ✧</span></div>
 <div class="intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p><h1 id="hero-title">EVERYONE’S<br><em>A STAR!</em></h1><div class="progress-line"><label for="tour-progress">Tour progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
 <div class="art" aria-hidden="true"><div class="orbit"></div><span class="big-star">★</span><span class="spark pink">✦</span><span class="spark blue">✦</span><span class="spark small">★</span></div></div>
 </section>
-<div class="tour-strip"><div id="next-show"></div><div id="last-show"></div></div>
+<div class="tour-strip"><div id="next-show" class="ticket"></div><div id="last-show"></div></div>
 <nav class="tabs" aria-label="Site sections"><a href="#tour">Tour</a><a href="#songs">Songs</a><a href="#passport">5SOS Passport</a></nav>
 </div>
 <main class="wrap" id="tour-content">
@@ -28,7 +28,7 @@
 <button type="button" data-map="world" aria-pressed="true">World</button><button type="button" data-map="americas" aria-pressed="false">Americas</button><button type="button" data-map="europe" aria-pressed="false">Europe</button><button type="button" data-map="asia" aria-pressed="false">Asia & Oceania</button>
 </div>
 <svg id="world-map" viewBox="0 0 900 350" role="img" aria-label="World map showing played and upcoming 5SOS tour stops"></svg>
-<div class="legend"><span><i class="played-dot"></i> Played</span><span><i class="upcoming-dot"></i> Upcoming</span></div>
+<div class="legend"><span><i class="played-dot"></i> Played route</span><span><i class="upcoming-dot"></i> Upcoming route</span></div>
 </div></section>
 <div id="stats" class="stats"></div>
 <div class="heading"><div><p class="tag">SHOW DATES & SETLISTS</p><h2 id="tour-title">Tour dates</h2></div></div>
@@ -43,16 +43,16 @@
 <section id="songs-panel" hidden aria-labelledby="songs-title">
 <div class="heading"><div><p class="tag">SONG ARCHIVE</p><h2 id="songs-title">Surprise songs</h2></div></div>
 <p class="muted">Counts show nights when a track was recorded as the surprise song.</p>
-<section class="window"><div class="titlebar">PLAY_COUNT.CHART <span aria-hidden="true">★</span></div><div id="ranking" class="ranking"></div></section>
+<div class="songs-layout"><section class="window count-window"><h3 class="titlebar">PLAY_COUNT_CHART <span aria-hidden="true">★</span></h3><div id="ranking" class="ranking"></div></section><div class="catalog-panel">
 <div class="section-head"><h3>Browse by album</h3><a href="https://open.spotify.com/intl-tr/artist/5Rl15oVamLq7FbSb0NNBNy/discography/all" target="_blank" rel="noopener">Spotify discography</a></div>
 <div class="controls"><label>Search songs<input id="song-search" type="search" placeholder="e.g. Start Over"></label><label>Performance status<select id="song-filter"><option value="">All songs</option><option value="surprise">Played as a surprise</option><option value="notyet">Not yet recorded</option><option value="main">Main set / encore</option><option value="other">Festival / extra / solo</option></select></label></div>
-<p class="muted" id="song-count" aria-live="polite"></p><div id="albums"></div>
+<p class="muted" id="song-count" aria-live="polite"></p><div id="albums"></div></div></div>
 </section>
 <section id="passport-panel" hidden aria-labelledby="passport-title">
 <div class="heading"><div><p class="tag">YOUR TOUR MEMORIES</p><h2 id="passport-title">5SOS Passport</h2></div></div>
 <div class="passport-layout">
 <section class="window"><div class="titlebar">PASSPORT.EXE <span aria-hidden="true">★</span></div>
-<div id="passport-book"></div>
+<div id="passport-book"></div><p class="stamp-help muted">Drag a star to move it, or focus it and use the arrow keys.</p>
 <div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div>
 </section>
 <div class="passport-tools">
@@ -65,6 +65,6 @@
 </section>
 </main>
 <footer class="wrap footer"><p>Unofficial 5SOS fan archive · 2026–27</p><p><a href="https://5sos.com/tour">Official tour</a> · <a href="https://www.jambase.com/band/5-seconds-of-summer">Upcoming dates</a> · <a href="https://www.naturalearthdata.com/">Natural Earth map data</a></p></footer>
-<dialog id="details" aria-labelledby="detail-title"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog>
+<dialog id="details" aria-labelledby="detail-title"><form class="message-bar" method="dialog"><span id="message-label">SHOW_DETAILS</span><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog>
 </body>
 </html>

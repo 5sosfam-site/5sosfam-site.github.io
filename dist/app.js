@@ -119,7 +119,9 @@ function renderSongs(){
   }).join('')||'<p class="muted">No songs match these filters.</p>';
   $('song-count').textContent=count+' songs';
 }
-function showDetail(html){
+function showDetail(html,mode="show"){
+  dialog.dataset.mode=mode;
+  $('message-label').textContent=mode==='song'?'MESSAGE.EXE':'SHOW_DETAILS';
   content.innerHTML=html;
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
@@ -140,10 +142,20 @@ function showCity(event){
 }
 function showSong(song){
   const hits=appearances.get(key(song))?.events||[];
-  const labels=groups.filter(([id])=>status(song).includes(id)).map(([,label])=>'<span class="pill">'+label+'</span>').join('');
-  const dates=hits.map(event=>'<button class="song" data-event="'+TOUR.events.indexOf(event)+'"><span>'+escapeHTML(event.city)+'</span><span>'+fullDate(event.date)+'</span></button>').join('');
-  showDetail('<p class="tag">SONG ARCHIVE</p><h2 id="detail-title">'+escapeHTML(song)+'</h2><p class="chips">'+labels+
-    '</p><p>'+hits.length+' surprise appearances</p>'+dates+'<p><a href="https://open.spotify.com/search/'+encodeURIComponent('5 Seconds of Summer '+song)+'" target="_blank" rel="noopener">Search on Spotify</a></p>');
+  const album=catalog.find(item=>item.songs.some(track=>key(track)===key(song)));
+  const dates=hits.map(event=>{
+    const nights=pastEvents.filter(item=>item.kind===event.kind&&cityName(item)===cityName(event));
+    const night=nights.length>1?' · Night '+(nights.indexOf(event)+1)+'/'+nights.length:'';
+    return '<li><time datetime="'+event.date+'">'+fullDate(event.date)+'</time><button type="button" data-event="'+TOUR.events.indexOf(event)+
+      '"><strong>'+escapeHTML(cityName(event))+'</strong><span>'+night+'</span><small>'+escapeHTML(event.venue==='TBA'?'Venue unavailable':event.venue)+'</small></button></li>';
+  }).join('');
+  const query=encodeURIComponent('5 Seconds of Summer '+song);
+  showDetail('<h2 id="detail-title">'+escapeHTML(song)+'</h2>'+
+    (album?'<p class="song-album">'+escapeHTML(album.title)+'</p>':'')+
+    '<p>Played as a surprise song <b class="song-frequency">'+hits.length+'</b> '+(hits.length===1?'time':'times')+'</p>'+
+    (dates?'<ul class="song-dates">'+dates+'</ul>':'<p class="muted">No surprise performances on record.</p>')+
+    '<div class="listen-links"><a href="https://open.spotify.com/search/'+query+'" target="_blank" rel="noopener">♫ Spotify</a>'+
+    '<a href="https://www.youtube.com/results?search_query='+query+'" target="_blank" rel="noopener">▶ YouTube</a></div>','song');
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
@@ -181,7 +193,20 @@ function navigate(){
   if(songs || passport || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',navigate);
-$('ranking').innerHTML=chart.map(({song,events})=>'<button class="rank" data-song="'+escapeHTML(song)+'"><strong>'+events.length+'×</strong>'+escapeHTML(song)+'</button>').join('');
+const rankedGroups=new Map();
+for(const entry of chart){
+  const frequency=entry.events.length;
+  if(!rankedGroups.has(frequency)) rankedGroups.set(frequency,[]);
+  rankedGroups.get(frequency).push(entry.song);
+}
+$('ranking').innerHTML=[...rankedGroups].map(([frequency,songs])=>{
+  const chips=songs.map(song=>'<button class="rank-chip" type="button" data-song="'+escapeHTML(song)+'">'+escapeHTML(song)+'</button>');
+  return '<section class="rank-group"><h4><strong>×'+frequency+'</strong><span class="count-meter" aria-hidden="true"><i style="width:'+
+    (frequency/chart[0].events.length*100)+'%"></i></span><span>'+songs.length+(songs.length===1?' song':' songs')+'</span></h4>'+
+    '<div class="rank-chips">'+chips.slice(0,8).join('')+'</div>'+
+    (chips.length>8?'<details class="rank-more"><summary>+'+(chips.length-8)+' more</summary><div class="rank-chips">'+chips.slice(8).join('')+'</div></details>':'')+
+    '</section>';
+}).join('');
 $('stats').innerHTML=[[concertEvents.length,'Played concerts'],[new Set(concertEvents.map(cityName)).size,'Visited concert cities'],[chart.length,'Unique surprise songs']]
   .map(([value,label])=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
 renderTour();
