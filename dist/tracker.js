@@ -266,7 +266,7 @@ function coverMark(){
 }
 function passportCover(){
   return '<div class="book-cover passport-cover"><div class="cover-frame"><p class="cover-series">5 SECONDS OF SUMMER</p>'+
-    '<h3>5SOS<br>PASSPORT</h3><div class="cover-mark">'+coverMark()+'</div>'+
+    '<h3>PASSPORT</h3><div class="cover-mark">'+coverMark()+'</div>'+
     '<p class="cover-tour">EVERYONE’S A STAR!<br><span>WORLD TOUR</span></p></div></div>';
 }
 
@@ -412,7 +412,7 @@ function drawPassportPage(page){
   if(!page){
     ctx.strokeStyle=coverInk;ctx.lineWidth=9;ctx.strokeRect(55,55,1090,1390);
     ctx.fillStyle=coverInk;ctx.font='bold 42px sans-serif';ctx.fillText('5 SECONDS OF SUMMER',600,180);
-    ctx.font='bold 146px sans-serif';ctx.fillText('5SOS',600,380);ctx.fillText('PASSPORT',600,535);
+    ctx.font='900 154px Impact, Arial Black, sans-serif';ctx.fillText('PASSPORT',600,486,1040);
     ctx.save();ctx.translate(140,390);ctx.scale(2,2);
     coverFigures.forEach(path=>ctx.fill(new Path2D(path)));
     ctx.restore();

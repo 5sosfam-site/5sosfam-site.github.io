@@ -219,15 +219,17 @@ function navigate(){
   const songs=location.hash==='#songs';
   const passport=location.hash==='#passport';
   const ticket=location.hash==='#ticket';
-  $('tour-panel').hidden=songs||passport||ticket;
+  const star=location.hash==='#your-star';
+  $('star-panel').hidden=!star;
+  $('tour-panel').hidden=songs||passport||ticket||star;
   $('ticket-panel').hidden=!ticket;
   $('passport-panel').hidden=!passport;
   $('songs-panel').hidden=!songs;
   document.querySelectorAll('nav a').forEach(link=>{
-    if(link.getAttribute('href')===(songs?'#songs':passport?'#passport':ticket?'#ticket':'#tour')) link.setAttribute('aria-current','page');
+    if(link.getAttribute('href')===(songs?'#songs':passport?'#passport':ticket?'#ticket':star?'#your-star':'#tour')) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
-  if(songs || passport || ticket || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
+  if(songs || passport || ticket || star || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',navigate);
 $('songs-played').textContent=catalog.flatMap(album=>album.songs).filter(song=>status(song).includes('surprise')).length;
