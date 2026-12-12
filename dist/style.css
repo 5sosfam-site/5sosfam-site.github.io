@@ -63,3 +63,20 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
 .star-controls fieldset{min-width:0;border:0;padding:.85rem;margin:0}.star-controls fieldset+fieldset{border-top:1px solid var(--line)}.star-controls legend{padding:0 .2rem;margin-left:.66rem;color:var(--lime);font-weight:800}.star-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.star-fields label,.star-custom-colour{display:grid;gap:.22rem;font-size:.86rem;font-weight:700}.star-fields select{width:100%;min-width:0;padding:.35rem}.star-colours,.star-palette{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.star-custom-colour{display:flex;align-items:center;gap:.4rem}.star-custom-colour input{width:44px;height:44px;padding:4px}.star-palette button{width:44px;height:44px;display:grid;place-items:center;border:1px solid #9a7995;border-radius:50%;background:var(--swatch);color:#261727}.star-palette button[aria-pressed=true]::after{content:"✓";font-weight:900}
 @media(max-width:680px){.star-studio{grid-template-columns:1fr}.star-preview svg{max-width:295px}.tabs{overflow-x:auto}.tabs a{white-space:nowrap}}
 .passport-cover .cover-frame{gap:.35rem;align-content:space-evenly}.passport-tally-logo{width:clamp(43px,9vw,84px);height:auto;mix-blend-mode:multiply;display:block}.cover-signature{display:grid;justify-items:center;gap:.38rem}.passport-oval-logo{display:block;position:relative;overflow:hidden;width:72px;height:33px;mix-blend-mode:multiply}.passport-oval-logo img{display:block;width:145.16px;max-width:none;position:absolute;left:-36.73px;top:-22.3px}.star-preview{isolation:isolate}
+@keyframes star-glitter-glint{
+  0%,24%,100%{opacity:.42}
+  12%{opacity:1}
+}
+@keyframes star-mono-sweep{
+  0%{transform:translateX(0);opacity:0}
+  12%{opacity:.62}
+  47%{opacity:.62}
+  62%,100%{transform:translateX(560px);opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .star-glitter-glints>g{animation:star-glitter-glint 14s ease-in-out infinite}
+  .star-glitter-glints>g:nth-child(2){animation-delay:-3.5s}
+  .star-glitter-glints>g:nth-child(3){animation-delay:-7s}
+  .star-glitter-glints>g:nth-child(4){animation-delay:-10.5s}
+  .star-mono-sweep{animation:star-mono-sweep 16s ease-in-out infinite}
+}

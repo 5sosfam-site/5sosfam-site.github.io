@@ -86,7 +86,7 @@
     }).join('');
     return '<pattern id="star-glitter" width="104" height="113" patternUnits="userSpaceOnUse">'+flakes+'</pattern>';
   }
-  function markup(){
+  function markup(animate=false){
     const points=shapes[design.shape]||shapes.regular;
     const outline=pointsForOutline(points,design.edge==='jagged');
     const stroke=design.edge==='bold'?9:design.edge==='thin'?3:4;
@@ -104,6 +104,15 @@
     const specular=(x,y,scale)=>`<g transform="translate(${x} ${y}) scale(${scale})"><circle r="21" fill="url(#star-specular)"/><path d="${sparkle}" fill="${highlight}"/></g>`;
     const shape=design.shape==='rounded'&&design.edge!=='jagged'?
       '<path d="'+roundedOutline(points)+'"':'<polygon points="'+outline+'"';
+    const sweepDefinitions=animate&&monochrome?
+      `<clipPath id="star-sweep-clip">${shape}/></clipPath>
+       <linearGradient id="star-sweep-tint">
+         <stop stop-color="${paleTint}" stop-opacity="0"/>
+         <stop offset=".5" stop-color="${paleTint}" stop-opacity=".42"/>
+         <stop offset="1" stop-color="${paleTint}" stop-opacity="0"/>
+       </linearGradient>`:'';
+    const sweep=sweepDefinitions?
+      '<g clip-path="url(#star-sweep-clip)"><g class="star-mono-sweep" opacity="0"><rect x="-162" y="-28" width="130" height="436" transform="rotate(-15 -97 190)" fill="url(#star-sweep-tint)"/></g></g>':'';
     const actualTip=points[Number(design.tip)*2];
     const dx=actualTip[0]-200,dy=actualTip[1]-196;
     const tipLength=Math.hypot(dx,dy);
@@ -120,7 +129,7 @@
       `<radialGradient id="star-ring"><stop offset=".49" stop-color="${design.color}" stop-opacity="0"/><stop offset=".65" stop-color="${design.color}" stop-opacity=".45"/><stop offset=".71" stop-color="${lightTint}" stop-opacity=".93"/><stop offset=".78" stop-color="${design.color}" stop-opacity=".55"/><stop offset="1" stop-color="${design.color}" stop-opacity="0"/></radialGradient>`+
       `<linearGradient id="stage-beam" x2="0" y2="1"><stop stop-color="${lightTint}" stop-opacity=".84"/><stop offset="1" stop-color="${design.color}" stop-opacity="0"/></linearGradient>`+
       (glitter?glitterPattern([highlight,lightTint,'#fff8e2',darkTint,design.color,monochrome?lightTint:'#daf7ff']):'')+
-      '</defs>';
+      sweepDefinitions+'</defs>';
     const lighting={
       spotlight:'<ellipse cx="200" cy="200" rx="194" ry="176" fill="url(#star-light)"/><path d="M176 4 H224 L376 355 H24Z" fill="url(#star-beam)" opacity=".34"/>',
       halo:'<ellipse cx="200" cy="192" rx="184" ry="169" fill="url(#star-ring)"/>',
@@ -145,17 +154,18 @@
       chrome?'<g fill="none" stroke="'+(hollow?design.color:monochrome?paleTint:'#fcf5ff')+'" stroke-linejoin="round"><path d="M201 72 Q213 119 236 154 Q255 169 324 167 Q268 195 251 218 Q247 236 272 303 Q222 269 199 253 Q175 258 125 302 Q144 245 145 221 Q131 198 77 168 Q145 165 165 154 Q185 123 201 72Z" stroke-width="5"/><path d="M178 149 Q197 107 201 87 Q208 138 228 164 Q199 175 150 170" opacity=".76" stroke-width="2.5"/></g>':'';
     const shinePoints=hollow?points.filter((_,index)=>index%2===0).slice(0,4):[[200,104],[165,181],[235,182],[201,236]];
     const glitterLayer=glitter?shape+' fill="'+(hollow?'none':'url(#star-glitter)')+'" stroke="'+(hollow?'url(#star-glitter)':'none')+'" stroke-width="'+stroke+'" stroke-linejoin="round"/>'+
-      shinePoints.map(([x,y],index)=>specular(x,y,[.45,.8,.55,.38][index])).join(''):'';
+      '<g'+(animate?' class="star-glitter-glints"':'')+'>'+
+      shinePoints.map(([x,y],index)=>specular(x,y,[.45,.8,.55,.38][index])).join('')+'</g>':'';
     const freckleDots=[[149,222],[158,226],[167,221],[233,221],[242,226],[251,222]];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 380" role="img" aria-label="Your custom star with selected colours and accessories">'+
-      accents+(lighting[design.lighting]||'')+(extras[design.extra]||'')+backHoop+body+glitterLayer+border+scribble+
+      accents+(lighting[design.lighting]||'')+(extras[design.extra]||'')+backHoop+body+glitterLayer+sweep+border+scribble+
       (design.glasses!=='none'?`<g fill="${monochrome?darkTint:'#362741'}" stroke="${monochrome?paleTint:'#f6ddee'}" stroke-width="4" stroke-linejoin="round">`+glasses[design.glasses]+'</g>':'')+
       (design.marks==='freckles'||design.marks==='both'?'<g fill="'+markColour+'">'+freckleDots.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.4"/>').join('')+'</g>':'')+
       (design.marks==='mole'||design.marks==='both'?'<circle cx="236" cy="240" r="4.4" fill="'+markColour+'"/>':'')+
       (design.piercing!=='none'?'<g transform="'+transform+'">'+piercing[design.piercing]+'</g>':'')+'</svg>';
   }
   function render(){
-    preview.innerHTML=markup();
+    preview.innerHTML=markup(true);
     form.elements.namedItem('tip').disabled=design.piercing==='none';
     for(const button of colourButtons) button.setAttribute('aria-pressed',String(button.dataset.colour===design.color));
   }
