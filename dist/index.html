@@ -29,7 +29,10 @@
     <text x="20" y="287" textLength="442" lengthAdjust="spacingAndGlyphs">A STAR!</text>
   </g>
 </svg></h1>
-<div class="progress-line"><label for="tour-progress">Tour Progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
+<div class="progress-line"><label for="tour-progress">Tour Progress</label><strong id="progress-pct"></strong></div>
+<progress class="tour-progress-native" id="tour-progress" max="100" value="0" aria-describedby="progress-label"></progress>
+<div class="tour-comet" id="tour-comet" aria-hidden="true"><div class="tour-comet-fill"><span class="tour-comet-star">★</span></div></div>
+<p id="progress-label" class="subtitle"></p></div>
 </div>
 </section>
 <div class="wrap masthead">
@@ -74,7 +77,7 @@
 <section id="ticket-panel" hidden aria-labelledby="ticket-title">
 <div class="heading"><h2 id="ticket-title">Souvenir Ticket</h2></div>
 <div class="ticket-maker-layout">
-<section class="window ticket-maker">
+<section class="window foil-window ticket-maker">
 <h3 class="titlebar">TICKET_MAKER.EXE <span aria-hidden="true">★</span></h3>
 <form id="ticket-form" class="padded">
 <label for="ticket-city">Country / City</label><select id="ticket-city" required></select>
@@ -108,13 +111,13 @@
 <section id="passport-panel" hidden aria-labelledby="passport-title">
 <div class="heading"><div><p class="tag">YOUR TOUR MEMORIES</p><h2 id="passport-title">5SOS Passport</h2></div></div>
 <div class="passport-layout">
-<section class="window"><div class="titlebar">PASSPORT.EXE <span aria-hidden="true">★</span></div>
+<section class="window foil-window"><div class="titlebar">PASSPORT.EXE <span aria-hidden="true">★</span></div>
 <div id="passport-book"></div><p id="stamp-help" class="stamp-help muted" hidden>Select a stamp to delete it. Drag it or use the arrow keys to move it.</p>
 <div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div><div class="padded passport-edit-controls"><button id="passport-edit" type="button" aria-controls="stamp-editor" aria-expanded="false" class="primary">Edit passport</button><div id="stamp-editor" hidden><label for="stamp-date">Choose A Concert City And Date</label><select id="stamp-date"></select><button id="stamp-add" type="button">Add stamp</button><button id="stamp-delete" type="button" disabled>Delete selected stamp</button></div></div>
 <p id="passport-note" class="passport-note" role="status"></p>
 </section>
 <div class="passport-tools">
-<section class="window"><div class="titlebar">SAVE_PASSPORT.EXE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Download PNG</button><button id="passport-print" type="button">Download PDF</button>
+<section class="window foil-window"><div class="titlebar">SAVE_PASSPORT.EXE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Download PNG</button><button id="passport-print" type="button">Download PDF</button>
 <label for="passport-id">Passport ID</label><input id="passport-id" readonly><label for="passport-code">Backup Code</label><input id="passport-code" readonly><button id="passport-copy" type="button">Copy code</button>
 <label for="passport-import">Restore From A Code</label><input id="passport-import" placeholder="Paste your passport code"><button id="passport-restore" type="button">Restore stamps</button><p class="muted">Stamps are saved in this browser. Keep your code to restore them on another device.</p>
 </div></section>
@@ -123,13 +126,13 @@
 <section id="star-panel" hidden aria-labelledby="star-title">
   <div class="heading"><h2 id="star-title">Your Star!</h2></div>
   <div class="star-studio">
-    <section class="window star-preview-window" aria-labelledby="star-preview-title">
+    <section class="window foil-window star-preview-window" aria-labelledby="star-preview-title">
       <h3 id="star-preview-title" class="titlebar">STAR_PREVIEW.EXE <span aria-hidden="true">✦</span></h3>
       <div class="star-preview" id="star-preview"></div>
       <div class="star-actions"><button type="button" class="primary" id="star-download">Download PNG</button><button type="button" id="star-reset">Reset Design</button></div>
       <p id="star-status" role="status"></p>
     </section>
-    <form class="window star-controls" id="star-controls">
+    <form class="window foil-window star-controls" id="star-controls">
       <h3 class="titlebar">STAR_EDITOR.EXE <span aria-hidden="true">★</span></h3>
       <fieldset><legend>Shape &amp; Outline</legend>
         <div class="star-fields">

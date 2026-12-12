@@ -3,6 +3,9 @@ const futureShows = TOUR.upcoming;
 const allShows = [...pastShows, ...futureShows];
 const tourPercent = Math.round(100 * pastShows.length / allShows.length);
 $('tour-progress').value = tourPercent;
+const tourComet=$('tour-comet');
+tourComet.style.setProperty('--tour-completion',tourPercent+'%');
+tourComet.classList.add('tour-comet-playing');
 $('progress-pct').textContent = tourPercent + '%';
 $('progress-label').textContent = pastShows.length + ' / ' + allShows.length + ' shows played · ' +
   futureShows.length + ' upcoming · 2026–27';

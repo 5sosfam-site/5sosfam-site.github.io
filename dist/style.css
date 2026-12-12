@@ -270,3 +270,46 @@ body{isolation:isolate}
 #passport-book .stamp-paper{height:100%}
 #passport-book .stamp-field{inset-block:min(22%,76px)}
 .stamp-empty{position:relative;margin:.7rem;text-align:center}
+.era-hero .tour-progress-native{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+}
+.tour-comet{
+  --tour-completion:0%;position:relative;isolation:isolate;max-width:365px;
+  height:9px;border-radius:20px;background:#272131;margin:.8rem 0 .7rem;
+}
+.tour-comet-fill{
+  position:absolute;inset:0 auto 0 0;width:var(--tour-completion);border-radius:inherit;
+  background:linear-gradient(90deg,#9b6811,#eaa81b 40%,#fff06a 86%,#fffeb2);
+  box-shadow:0 0 12px #ffdf506a,0 0 24px #ef972931;
+}
+.tour-comet-star{
+  position:absolute;right:0;top:50%;translate:50% -50%;display:grid;place-items:center;
+  width:1.7rem;height:1.7rem;color:#fff47b;font-size:1.8rem;line-height:1;
+  text-shadow:0 0 7px #ffef59,0 0 18px #ffc443,0 0 27px #e99f17;
+}
+.tour-comet-star::before{
+  content:"";position:absolute;z-index:-1;inset:25% -4%;
+  background:linear-gradient(90deg,transparent,#fff9ae,transparent);filter:blur(3px);
+}
+@keyframes tour-comet-travel{from{width:0}to{width:var(--tour-completion)}}
+@keyframes tour-comet-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+  .tour-comet-playing .tour-comet-fill{animation:tour-comet-travel 1.45s cubic-bezier(.2,.65,.27,1) both}
+  .tour-comet-playing .tour-comet-star{animation:tour-comet-turn 5.5s linear 1.45s infinite}
+}
+.window.foil-window{
+  --foil-texture:url("pink-foil.jpg");
+  background:linear-gradient(135deg,#140c25c9 0%,#28152cee 48%,#2d114582 100%),
+    var(--foil-texture) center / cover;
+}
+.foil-window > .titlebar{
+  background:linear-gradient(104deg,#281432e0,#4c1c54b0 60%,#65327392),
+    var(--foil-texture) center 30% / cover;
+  border-bottom-color:#e7aee29c;
+  color:#fff3fd;text-shadow:0 1px 3px #1a0b24;
+}
+.foil-window .star-preview{
+  background:radial-gradient(#efd3e05e 1px,transparent 1px) 0 0/11px 11px,
+    radial-gradient(ellipse at center,#3a264138,#211a2ab8 82%);
+}
