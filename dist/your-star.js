@@ -4,11 +4,12 @@
   const status=document.getElementById('star-status');
   const colourButtons=form.querySelectorAll('[data-colour]');
   const storageKey='eas-your-star-v1';
-  const defaults={shape:'regular',fill:'solid',edge:'bold',color:'#ff71ac',glasses:'none',marks:'none',piercing:'none',tip:'0',extra:'none'};
+  const defaults={shape:'regular',fill:'solid',edge:'bold',color:'#ff71ac',glasses:'none',marks:'none',piercing:'none',tip:'0',extra:'none',lighting:'none',finish:'none'};
   const shapes={
     regular:[[200,46],[242,146],[351,155],[268,222],[294,328],[200,268],[106,328],[132,222],[49,155],[158,146]],
     sketch:[[195,43],[242,144],[354,158],[267,222],[301,329],[199,265],[104,335],[135,226],[44,158],[159,141]],
-    wonky:[[213,39],[244,147],[355,137],[271,219],[284,334],[195,265],[91,320],[129,209],[49,151],[159,148]]
+    wonky:[[213,39],[244,147],[355,137],[271,219],[284,334],[195,265],[91,320],[129,209],[49,151],[159,148]],
+    spiked:[[222,36],[233,135],[363,100],[273,205],[315,338],[197,258],[92,356],[124,225],[39,164],[156,143]]
   };
   const glasses={
     aviator:'<path d="M129 163 Q160 155 189 169 L184 197 Q177 221 153 215 Q130 210 129 163Z M271 163 Q240 155 211 169 L216 197 Q223 221 247 215 Q270 210 271 163Z M187 174 Q200 162 213 174 M188 165 L212 165"/>',
@@ -17,7 +18,11 @@
     heart:'<path d="M158 211 C149 202 128 192 129 175 C130 158 149 156 158 169 C168 156 188 159 188 176 C188 192 170 204 158 211Z M242 211 C233 202 212 192 213 175 C214 158 233 156 242 169 C252 156 272 159 272 176 C272 192 254 204 242 211Z M188 179 Q200 167 212 179"/>'
   };
   const piercing={
-    hoop:'<ellipse cx="0" cy="-2" rx="10" ry="17" fill="none" stroke="#271e30" stroke-width="9"/><ellipse cx="0" cy="-2" rx="10" ry="17" fill="none" stroke="#f9edf8" stroke-width="4"/><circle cx="8" cy="9" r="3" fill="#d7b7ec"/>',
+    hoop:'<ellipse cy="1" rx="5" ry="3.1" fill="#241729" stroke="#eacde5" stroke-width="1.2"/>'+
+      '<path d="M-8 -23C-16 -15 -11 -2 0 1" fill="none" stroke="#261a30" stroke-width="8" stroke-linecap="round"/>'+
+      '<path d="M-8 -23C-16 -15 -11 -2 0 1" fill="none" stroke="url(#star-metal)" stroke-width="5.3" stroke-linecap="round"/>'+
+      '<path d="M-10 -17C-11 -12 -8 -7 -5 -5" fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round"/>',
+
     stud:'<path d="M0 -13 3 -4 13 -4 5 2 8 12 0 6 -8 12 -5 2 -13 -4 -3 -4Z" fill="#f9edf8" stroke="#271e30" stroke-width="3"/>',
     barbell:'<path d="M-10 8 10 -8" stroke="#271e30" stroke-width="8"/><path d="M-10 8 10 -8" stroke="#f9edf8" stroke-width="4"/><circle cx="-10" cy="8" r="6" fill="#f9edf8" stroke="#271e30" stroke-width="3"/><circle cx="10" cy="-8" r="6" fill="#f9edf8" stroke="#271e30" stroke-width="3"/>'
   };
@@ -52,28 +57,62 @@
       });
     }).join(' ');
   }
+  function roundedOutline(points){
+    const towards=(point,adjacent)=>point.map((coordinate,axis)=>coordinate+(adjacent[axis]-coordinate)*.15);
+    const corners=points.map((point,index)=>({
+      point,before:towards(point,points.at(index-1)),after:towards(point,points[(index+1)%points.length])
+    }));
+    return 'M'+corners.at(-1).after.join(',')+corners.map(({before,point,after})=>
+      'L'+before.join(',')+'Q'+point.join(',')+' '+after.join(',')).join('')+'Z';
+  }
   function markup(){
-    const points=shapes[design.shape];
+    const points=shapes[design.shape]||shapes.regular;
     const outline=pointsForOutline(points,design.edge==='jagged');
     const stroke=design.edge==='bold'?9:design.edge==='thin'?3:4;
     const hollow=design.fill==='hollow';
     const ink='#21172b';
     const markColour=hollow?'#e9c8dc':ink;
+    const chrome=design.shape==='chrome';
+    const sketch=design.shape==='sketch';
+    const glitter=design.finish==='glitter';
+    const shape=design.shape==='rounded'&&design.edge!=='jagged'?
+      '<path d="'+roundedOutline(points)+'"':'<polygon points="'+outline+'"';
     const actualTip=points[Number(design.tip)*2];
     const dx=actualTip[0]-200,dy=actualTip[1]-196;
     const tipLength=Math.hypot(dx,dy);
-    const [tipX,tipY]=[actualTip[0]-dx/tipLength*14,actualTip[1]-dy/tipLength*14];
+    const [tipX,tipY]=[actualTip[0]-dx/tipLength*17,actualTip[1]-dy/tipLength*17];
     const tipAngle=Math.atan2(dy,dx)*180/Math.PI+90;
-    const extras=design.extra==='sparkles'?'<g fill="#e8f578" stroke="'+ink+'" stroke-width="2"><path d="'+sparkle+'" transform="translate(85 92)"/><path d="'+sparkle+'" transform="translate(309 80) scale(.7)"/><path d="'+sparkle+'" transform="translate(322 272) scale(.82)"/></g>':
-      design.extra==='bolt'?'<path d="M196 218 219 218 203 239 221 237 190 272 197 248 181 250Z" fill="#e8f578" stroke="'+ink+'" stroke-width="3" stroke-linejoin="round"/>':'';
+    const transform='translate('+tipX+' '+tipY+') rotate('+tipAngle+')';
+    const accents='<defs><linearGradient id="star-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".38" stop-color="#a9a5c0"/><stop offset=".68" stop-color="#fceff9"/><stop offset="1" stop-color="#8f7e9c"/></linearGradient>'+
+      '<linearGradient id="star-chrome" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#fff"/><stop offset=".29" stop-color="'+design.color+'"/><stop offset=".48" stop-color="#100f20"/><stop offset=".57" stop-color="#fff"/><stop offset=".72" stop-color="'+design.color+'"/><stop offset="1" stop-color="#232332"/></linearGradient>'+
+      '<radialGradient id="star-light"><stop stop-color="'+design.color+'" stop-opacity=".7"/><stop offset=".43" stop-color="'+design.color+'" stop-opacity=".24"/><stop offset="1" stop-color="'+design.color+'" stop-opacity="0"/></radialGradient>'+
+      '<linearGradient id="star-beam" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="'+design.color+'" stop-opacity="0"/></linearGradient>'+
+      '<pattern id="star-glitter" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r="1.8" fill="#fff" opacity=".9"/><circle cx="13" cy="11" r="1.3" fill="#fff" opacity=".55"/><circle cx="7" cy="16" r="1.7" fill="#fff1aa" opacity=".8"/><path d="M15 2v5m-2.5 -2.5h5" stroke="#fff" stroke-width=".8"/><circle cx="1" cy="12" r="1.1" fill="#242035" opacity=".55"/></pattern></defs>';
+    const light=design.lighting==='spotlight'?
+      '<ellipse cx="200" cy="200" rx="194" ry="176" fill="url(#star-light)"/><path d="M176 4 H224 L376 355 H24Z" fill="url(#star-beam)" opacity=".34"/>':'';
+    const extras={
+      stars:'<g fill="#ef9cc5" stroke="'+ink+'" stroke-width="2"><path d="M0 -15 4 -5 15 -4 7 3 9 14 0 8 -9 14 -7 3 -15 -4 -4 -5Z" transform="translate(79 101)"/><path d="M0 -15 4 -5 15 -4 7 3 9 14 0 8 -9 14 -7 3 -15 -4 -4 -5Z" transform="translate(332 249) scale(.85)"/></g>',
+      glints:'<g fill="none" stroke="#96ebef" stroke-width="4" stroke-linecap="round"><path d="M85 98 70 82 M93 87 91 68 M313 253 333 247 M309 265 327 278 M296 271 302 290"/></g>',
+      sparkles:'<g fill="#e8f578" stroke="'+ink+'" stroke-width="2"><path d="'+sparkle+'" transform="translate(85 92)"/><path d="'+sparkle+'" transform="translate(309 80) scale(.7)"/><path d="'+sparkle+'" transform="translate(322 272) scale(.82)"/></g>'
+    };
+    const backHoop=design.piercing==='hoop'?'<g transform="'+transform+'"><path d="M-8 -23C-2 -31 13 -29 15 -18" fill="none" stroke="#261a30" stroke-width="7" stroke-linecap="round"/><path d="M-8 -23C-2 -31 13 -29 15 -18" fill="none" stroke="url(#star-metal)" stroke-width="4.5" stroke-linecap="round"/></g>':'';
+    const lineColor=hollow||sketch?design.color:ink;
+    const body=shape+' fill="'+(hollow?'none':chrome?'url(#star-chrome)':design.color)+'" stroke="'+lineColor+'" stroke-width="'+stroke+'" stroke-linejoin="'+(design.edge==='jagged'?'bevel':'round')+'"/>';
+    const scribble=sketch?'<g fill="none" stroke="'+(hollow?design.color:ink)+'" stroke-linecap="round" stroke-linejoin="round">'+
+      '<path d="M198 43 300 324 46 159 352 154 102 332 195 48 295 332 54 152 350 161 109 328 197 60" stroke-width="'+Math.max(2,stroke*.56)+'"/>'+
+      '<path d="M201 55 287 317 49 168 347 149 114 319 188 48 308 326 58 160 356 168 101 325" opacity=".77" stroke-width="2.1"/>'+
+      '<path d="M114 315 345 157 62 156 M196 48 291 308 77 171" opacity=".55" stroke-width="2"/></g>':'';
+    const border=design.shape==='double'?
+      '<polygon points="'+outline+'" transform="translate(41 40) scale(.795)" fill="none" stroke="'+(hollow?design.color:'#fff3ee')+'" stroke-width="5" stroke-linejoin="round"/>':
+      chrome?'<g fill="none" stroke="'+(hollow?design.color:'#fcf5ff')+'" stroke-linejoin="round"><path d="M201 72 Q213 119 236 154 Q255 169 324 167 Q268 195 251 218 Q247 236 272 303 Q222 269 199 253 Q175 258 125 302 Q144 245 145 221 Q131 198 77 168 Q145 165 165 154 Q185 123 201 72Z" stroke-width="5"/><path d="M178 149 Q197 107 201 87 Q208 138 228 164 Q199 175 150 170" opacity=".76" stroke-width="2.5"/></g>':'';
+    const glitterLayer=glitter?shape+' fill="'+(hollow?'none':'url(#star-glitter)')+'" stroke="'+(hollow?'url(#star-glitter)':'none')+'" stroke-width="'+stroke+'" stroke-linejoin="round"/>':'';
     const freckleDots=[[149,222],[158,226],[167,221],[233,221],[242,226],[251,222]];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 380" role="img" aria-label="Your custom star with selected colours and accessories">'+
-      (design.shape==='sketch'?'<polygon points="'+outline+'" transform="translate(4 -3) rotate(-1 200 190)" fill="none" stroke="'+design.color+'" opacity=".55" stroke-width="2" stroke-linejoin="round"/>':'')+
-      '<polygon points="'+outline+'" fill="'+(hollow?'none':design.color)+'" stroke="'+(hollow?design.color:ink)+'" stroke-width="'+stroke+'" stroke-linejoin="'+(design.edge==='jagged'?'bevel':'round')+'"/>'+
+      accents+light+(extras[design.extra]||'')+backHoop+body+border+scribble+glitterLayer+
       (design.glasses!=='none'?'<g fill="#362741" stroke="#f6ddee" stroke-width="4" stroke-linejoin="round">'+glasses[design.glasses]+'</g>':'')+
       (design.marks==='freckles'||design.marks==='both'?'<g fill="'+markColour+'">'+freckleDots.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.4"/>').join('')+'</g>':'')+
       (design.marks==='mole'||design.marks==='both'?'<circle cx="236" cy="240" r="4.4" fill="'+markColour+'"/>':'')+
-      extras+(design.piercing!=='none'?'<g transform="translate('+tipX+' '+tipY+') rotate('+tipAngle+')">'+piercing[design.piercing]+'</g>':'')+'</svg>';
+      (design.piercing!=='none'?'<g transform="'+transform+'">'+piercing[design.piercing]+'</g>':'')+'</svg>';
   }
   function render(){
     preview.innerHTML=markup();

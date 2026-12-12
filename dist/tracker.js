@@ -264,10 +264,13 @@ function coverMark(){
   return '<svg viewBox="0 95 460 264" role="img" aria-label="Four oversized silhouettes inspired by the Everyone’s a Star! album cover">'+
     '<g fill="'+coverInk+'">'+coverFigures.map(path=>'<path d="'+path+'"/>').join('')+'</g></svg>';
 }
+const coverLogoSources=['passport-tally.jpg','passport-oval.jpg'];
+const coverOvalCrop=[.253,.21,.496,.312];
 function passportCover(){
-  return '<div class="book-cover passport-cover"><div class="cover-frame"><p class="cover-series">5 SECONDS OF SUMMER</p>'+
+  return '<div class="book-cover passport-cover"><div class="cover-frame"><img class="passport-tally-logo" src="'+coverLogoSources[0]+'" alt="5SOS tally logo">'+
     '<h3>PASSPORT</h3><div class="cover-mark">'+coverMark()+'</div>'+
-    '<p class="cover-tour">EVERYONE’S A STAR!<br><span>WORLD TOUR</span></p></div></div>';
+    '<div class="cover-signature"><span class="passport-oval-logo"><img src="'+coverLogoSources[1]+'" alt="Oval star logo"></span>'+
+    '<p class="cover-tour">EVERYONE’S A STAR!<br><span>WORLD TOUR</span></p></div></div></div>';
 }
 
 function updatePassport(){
@@ -402,7 +405,15 @@ $('passport-restore').addEventListener('click',()=>{
     savePassport('Passport stamps restored.');
   }catch{$('passport-note').textContent='That passport code could not be restored.';}
 });
-function drawPassportPage(page){
+function loadCoverLogos(){
+  return Promise.all(coverLogoSources.map(src=>new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=reject;
+    image.src=src;
+  })));
+}
+function drawPassportPage(page,logos){
   const canvas=document.createElement('canvas');
   canvas.width=1200;
   canvas.height=page?720:1500;
@@ -411,13 +422,21 @@ function drawPassportPage(page){
   ctx.textAlign='center';
   if(!page){
     ctx.strokeStyle=coverInk;ctx.lineWidth=9;ctx.strokeRect(55,55,1090,1390);
-    ctx.fillStyle=coverInk;ctx.font='bold 42px sans-serif';ctx.fillText('5 SECONDS OF SUMMER',600,180);
+    const [tally,oval]=logos;
+    ctx.globalCompositeOperation='multiply';
+    ctx.drawImage(tally,460,110,280,213);
+    ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=coverInk;
     ctx.font='900 154px Impact, Arial Black, sans-serif';ctx.fillText('PASSPORT',600,486,1040);
     ctx.save();ctx.translate(140,390);ctx.scale(2,2);
     coverFigures.forEach(path=>ctx.fill(new Path2D(path)));
     ctx.restore();
-    ctx.font='bold 66px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1265);
-    ctx.font='bold 40px sans-serif';ctx.fillText('WORLD TOUR',600,1342);
+    const [ox,oy,ow,oh]=coverOvalCrop;
+    ctx.globalCompositeOperation='multiply';
+    ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,485,1128,230,105);
+    ctx.globalCompositeOperation='source-over';
+    ctx.font='bold 66px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1307);
+    ctx.font='bold 40px sans-serif';ctx.fillText('WORLD TOUR',600,1372);
   }else{
     ctx.fillStyle='#30223e';ctx.font='bold 58px sans-serif';
     ctx.fillText('TOUR STAMPS · '+page,600,105);
@@ -442,10 +461,11 @@ function downloadPassport(blob,extension){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-$('passport-png').addEventListener('click',()=>{
+$('passport-png').addEventListener('click',async ()=>{
   const pages=exportPages();
   if(pages[0]===0){
-    drawPassportPage(0).toBlob(blob=>{if(blob) downloadPassport(blob,'png');},'image/png');
+    try{drawPassportPage(0,await loadCoverLogos()).toBlob(blob=>{if(blob) downloadPassport(blob,'png');},'image/png');}
+    catch{$('passport-note').textContent='Could not load the cover artwork.';}
     return;
   }
   const sheet=document.createElement('canvas');
@@ -494,8 +514,12 @@ function makePassportPDF(canvases){
   write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
   return new Blob(parts,{type:'application/pdf'});
 }
-$('passport-print').addEventListener('click',()=>{
-  try{downloadPassport(makePassportPDF(exportPages().map(drawPassportPage)),'pdf');}
+$('passport-print').addEventListener('click',async ()=>{
+  try{
+    const pages=exportPages();
+    const logos=pages[0]===0?await loadCoverLogos():null;
+    downloadPassport(makePassportPDF(pages.map(page=>drawPassportPage(page,logos))),'pdf');
+  }
   catch{$('passport-note').textContent='Could not export the PDF in this browser.';}
 });
 updatePassport();
