@@ -12,7 +12,23 @@
 <header class="top"><div class="wrap bar"><a class="wordmark" href="#tour">5SOS<span>★</span></a><span class="edition">2026–27 WORLD TOUR ARCHIVE</span><a class="spotify-top" href="https://open.spotify.com/artist/5Rl15oVamLq7FbSb0NNBNy" target="_blank" rel="noopener">♫ <span>5SOS on Spotify</span></a></div></header>
 <section class="window hero era-hero" aria-labelledby="hero-title">
 <div class="titlebar"><span>WORLD_TOUR_TRACKER.EXE</span><span aria-hidden="true">✦ ★ ✧</span></div>
-<div class="intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p><h1 id="hero-title"><span class="hero-headline">EVERYONE’S</span><em>A STAR!</em></h1><div class="progress-line"><label for="tour-progress">Tour Progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
+<div class="intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p>
+<h1 id="hero-title" aria-label="Everyone’s a Star!"><svg class="tour-type" viewBox="0 0 570 314" aria-hidden="true">
+  <defs>
+    <pattern id="tour-type-stripes" width="6" height="5" patternUnits="userSpaceOnUse">
+      <path fill="#fff5fe" d="M0 0h6v5H0z"/><path d="M0 1.5h6" stroke="#ec8fd4" stroke-width="1.2" opacity=".55"/>
+    </pattern>
+    <filter id="tour-type-ripple" x="-.1" y="-.08" width="1.2" height="1.16">
+      <feTurbulence type="fractalNoise" baseFrequency=".014 .075" numOctaves="1" seed="5" result="ripple"/>
+      <feDisplacementMap in="SourceGraphic" in2="ripple" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#tour-type-ripple)" fill="url(#tour-type-stripes)">
+    <text x="20" y="134" textLength="530" lengthAdjust="spacingAndGlyphs">EVERYONE’S</text>
+    <text x="20" y="277" textLength="442" lengthAdjust="spacingAndGlyphs">A STAR!</text>
+  </g>
+</svg></h1>
+<div class="progress-line"><label for="tour-progress">Tour Progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
 <div class="era-art">
   <div class="era-frame"><img src="eas-promo.png" width="640" height="640" fetchpriority="high" alt="5 Seconds of Summer surrounded by fans and camera flashes"></div>
   <span class="era-star" aria-hidden="true">★</span><span class="era-flash era-flash-top" aria-hidden="true">✦</span>
@@ -68,8 +84,10 @@
 </section>
 <section class="ticket-output" aria-label="Souvenir Ticket Preview">
 <p id="ticket-hint" class="ticket-placeholder muted">Your Souvenir Ticket Will Appear Here</p>
-<img id="ticket-image" hidden alt="">
-<div id="ticket-actions" class="ticket-actions" hidden><a id="ticket-save" class="primary" download>Save Ticket</a><button id="ticket-print" type="button">Print</button></div>
+<div id="ticket-preview" class="ticket-preview" hidden><div class="ticket-card">
+  <div class="ticket-foil" aria-hidden="true"></div><img id="ticket-image" alt="">
+</div></div>
+<div id="ticket-actions" class="ticket-actions" hidden><a id="ticket-save" class="primary" download>Save Ticket</a><button id="ticket-print" type="button">Print</button><button id="ticket-motion" type="button">Pause Animation</button></div>
 </section></div>
 </section>
 <section id="passport-panel" hidden aria-labelledby="passport-title">

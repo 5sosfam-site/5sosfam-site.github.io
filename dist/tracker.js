@@ -425,7 +425,10 @@ function drawPassportPage(page,logos){
   if(!page){
     const [tally,oval,frame]=logos;
     ctx.fillRect(125,122,950,1404);
+    ctx.save();
+    ctx.filter='brightness(.72) contrast(.84) saturate(.58)';
     ctx.drawImage(frame,0,0,canvas.width,canvas.height);
+    ctx.restore();
     ctx.globalCompositeOperation='multiply';
     ctx.drawImage(tally,500,242,200,152);
     ctx.globalCompositeOperation='source-over';
@@ -436,10 +439,10 @@ function drawPassportPage(page,logos){
     ctx.restore();
     const [ox,oy,ow,oh]=coverOvalCrop;
     ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,485,1120,230,105);
+    ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,485,1100,230,105);
     ctx.globalCompositeOperation='source-over';
-    ctx.font='bold 58px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1302,680);
-    ctx.font='bold 38px sans-serif';ctx.fillText('WORLD TOUR',600,1360);
+    ctx.font='bold 58px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1282,640);
+    ctx.font='bold 38px sans-serif';ctx.fillText('WORLD TOUR',600,1340);
   }else{
     ctx.fillStyle='#30223e';ctx.font='bold 58px sans-serif';
     ctx.fillText('TOUR STAMPS · '+page,600,105);
@@ -562,8 +565,14 @@ function renderTicketDates(){
     String(index===ticketDateIndex)+'">'+escapeHTML(show.end?dateLabel(show.date)+' – '+dateLabel(show.end):
       formatDate(show.date,{day:'numeric',month:'short',year:'numeric'}))+'</button>').join('');
 }
+const ticketPreview=$('ticket-preview');
+const ticketMotion=$('ticket-motion');
+ticketMotion.addEventListener('click',()=>{
+  const paused=ticketPreview.classList.toggle('motion-paused');
+  ticketMotion.textContent=paused?'Resume Animation':'Pause Animation';
+});
 const clearTicketPreview=()=>{
-  $('ticket-image').hidden=true;
+  ticketPreview.hidden=true;
   $('ticket-actions').hidden=true;
   $('ticket-hint').hidden=false;
 };
@@ -580,7 +589,7 @@ $('ticket-dates').addEventListener('click',event=>{
 $('ticket-form').addEventListener('input',clearTicketPreview);
 renderTicketDates();
 
-function drawSouvenir(show,fan,seating){
+function drawSouvenir(show,fan,seating,liveFoil=false){
   const canvas=document.createElement('canvas');
   canvas.width=680;
   canvas.height=1090;
@@ -594,15 +603,24 @@ function drawSouvenir(show,fan,seating){
   };
   ctx.beginPath();ctx.roundRect(6,6,668,1078,49);ctx.fillStyle=paper;ctx.fill();
   ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.stroke();ctx.save();ctx.clip();
-  ctx.fillStyle=ink;ctx.fillRect(24,24,632,571);
-  ctx.fillStyle=pink;ctx.fillRect(24,24,632,19);
-  ctx.fillStyle=aqua;ctx.fillRect(24,576,632,19);
-  write('5 SECONDS OF SUMMER',340,111,'bold 26px monospace',aqua,565);
-  write('EVERYONE’S',340,255,'900 94px Impact, sans-serif',paper,568);
-  write('A STAR!',340,356,'900 132px Impact, sans-serif',yellow,555);
-  write('WORLD TOUR',340,419,'bold 31px monospace',pink);
-  write('★   ✦   ★',340,482,'bold 37px sans-serif',aqua);
-  write('FAN-MADE SOUVENIR · NOT VALID FOR ENTRY',340,537,'bold 19px monospace',paper);
+  if(liveFoil){
+    ctx.clearRect(24,24,632,571);
+  }else{
+    const foil=ctx.createLinearGradient(35,32,650,600);
+    foil.addColorStop(0,'#ef759b');
+    foil.addColorStop(.27,'#ffe5dd');
+    foil.addColorStop(.52,'#99e8f8');
+    foil.addColorStop(.76,'#c29ae5');
+    foil.addColorStop(1,'#ff9fbb');
+    ctx.fillStyle=foil;ctx.fillRect(24,24,632,571);
+  }
+  ctx.fillStyle=ink;ctx.fillRect(24,24,632,8);ctx.fillRect(24,587,632,8);
+  write('5 SECONDS OF SUMMER',340,111,'bold 26px monospace',ink,565);
+  write('EVERYONE’S',340,255,'900 94px Impact, sans-serif',ink,568);
+  write('A STAR!',340,356,'900 132px Impact, sans-serif',ink,555);
+  write('WORLD TOUR',340,419,'bold 31px monospace',ink);
+  write('★   ✦   ★',340,482,'bold 37px sans-serif',ink);
+  write('FAN-MADE SOUVENIR · NOT VALID FOR ENTRY',340,537,'bold 19px monospace',ink);
   ctx.strokeStyle='#887b8b';ctx.lineWidth=3;ctx.setLineDash([10,9]);
   ctx.beginPath();ctx.moveTo(31,640);ctx.lineTo(650,640);ctx.stroke();ctx.setLineDash([]);
   write('LIVE IN',48,708,'bold 24px monospace',ink,550,'left');
@@ -631,17 +649,18 @@ $('ticket-form').addEventListener('submit',event=>{
   }).join('  ·  ');
   const source=drawSouvenir(show,fan,seating);
   const preview=$('ticket-image');
-  preview.src=source;
+  preview.src=drawSouvenir(show,fan,seating,true);
   preview.alt='5SOS souvenir ticket for '+cityName(show)+' on '+fullDate(show.date);
   $('ticket-save').href=source;
   $('ticket-save').download='5SOS-'+key(cityName(show))+'-'+show.date+'.png';
   $('ticket-hint').hidden=true;
   $('ticket-actions').hidden=false;
-  preview.hidden=false;
+  ticketPreview.hidden=false;
   preview.scrollIntoView({block:'nearest'});
 });
 $('ticket-print').addEventListener('click',()=>{
   const printable=$('ticket-image').cloneNode();
+  printable.src=$('ticket-save').href;
   printable.id='ticket-print-sheet';
   document.body.append(printable);
   document.body.classList.add('printing-ticket');

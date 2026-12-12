@@ -133,3 +133,74 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   .star-extra .star-waves path:nth-child(2){animation-delay:-2.5s}
   .star-extra .star-waves path:nth-child(3){animation-delay:-5s}
 }
+.era-hero #hero-title{line-height:1;margin:0 0 clamp(.65rem,1.4vw,1.35rem);text-shadow:none}
+.tour-type{
+  display:block;width:min(100%,580px);height:auto;overflow:visible;
+  margin-inline-start:-3.5%;font:900 178px/1 Impact,"Arial Black",system-ui,sans-serif;
+  filter:drop-shadow(0 0 6px #ff66cb) drop-shadow(0 0 15px #ec128aa1);
+}
+.passport-chrome-frame{filter:brightness(.72) contrast(.84) saturate(.58)}
+.passport-cover .cover-signature{translate:0 -.45rem}
+.passport-cover .cover-tour{font-size:clamp(.68rem,2.15vw,.98rem)}
+
+.ticket-preview[hidden],.ticket-placeholder[hidden]{display:none}
+.ticket-preview{
+  width:min(100%,416px);padding:1rem clamp(1rem,4vw,2.2rem) 1.3rem;
+  perspective:950px;
+}
+.ticket-card{position:relative;isolation:isolate;transform-origin:center}
+.ticket-card #ticket-image{display:block;position:relative;width:100%;height:auto}
+.ticket-foil{
+  position:absolute;inset:2.19% 3.5% auto;height:52.5%;overflow:hidden;
+  background:radial-gradient(ellipse at 15% 75%,#ff81a7 0,transparent 56%),
+    radial-gradient(ellipse at 79% 25%,#a4f4ff 0,transparent 50%),
+    linear-gradient(123deg,#ffb3c5 5%,#fff1df 23%,#c493e7 40%,#a4e2fb 58%,#f48ab7 79%,#ffe4de 94%);
+  background-size:170% 150%,180% 160%,235% 215%;
+}
+.ticket-foil::after{
+  content:"";position:absolute;inset:-20%;pointer-events:none;
+  background:repeating-linear-gradient(128deg,#fff2 0 1px,transparent 1px 5px),
+    linear-gradient(126deg,transparent 34%,#fff7 47%,#fff2 52%,transparent 65%);
+}
+.ticket-actions #ticket-motion{grid-column:1/-1;font-size:.85rem;justify-self:center}
+@keyframes ticket-float{
+  0%,100%{transform:translateY(3px) rotate(-3deg) rotateY(-8deg)}
+  50%{transform:translateY(-7px) rotate(3deg) rotateY(8deg)}
+}
+@keyframes ticket-colour-flow{
+  0%,100%{background-position:0% 30%,90% 10%,0% 22%}
+  50%{background-position:100% 80%,12% 90%,100% 75%}
+}
+@keyframes ticket-light-flow{
+  0%,100%{transform:translateX(-24%);opacity:.48}
+  50%{transform:translateX(24%);opacity:.85}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ticket-card{animation:ticket-float 7s ease-in-out infinite}
+  .ticket-foil{animation:ticket-colour-flow 6.5s ease-in-out infinite}
+  .ticket-foil::after{animation:ticket-light-flow 8s ease-in-out infinite}
+  .motion-paused .ticket-card,.motion-paused .ticket-foil,.motion-paused .ticket-foil::after{animation-play-state:paused}
+}
+@media(prefers-reduced-motion:reduce){#ticket-motion{display:none}}
+@media(max-width:740px){
+  .era-hero .intro{grid-template-columns:minmax(0,1fr);gap:1.15rem;padding-block:1.55rem 1.8rem}
+  .era-hero .hero-copy{width:min(100%,510px);justify-self:center}
+  .era-art{width:min(91%,390px)}
+  .tour-type{width:min(100%,485px)}
+  .ticket-maker-layout,.star-studio,.passport-layout,.songs-layout{grid-template-columns:minmax(0,1fr)}
+  .tabs{display:flex;flex-wrap:wrap;overflow:visible}
+  .tabs a{display:flex;min-height:44px;align-items:center;justify-content:center;flex:1 1 28%;text-align:center}
+  .ticket-actions a,.ticket-actions button,.passport-nav button,.ticket-dates button,.star-actions button{min-height:44px}
+  .ticket-actions{align-items:stretch}
+  .ticket-actions .primary{align-content:center}
+  .ticket-maker input,.ticket-maker select,.star-controls select,.passport-tools input,.controls input,.controls select{min-height:44px;font-size:1rem}
+  .passport-layout .window,.star-studio .window,.ticket-maker-layout .window,.songs-layout>*{min-width:0}
+  .passport-cover .cover-frame h3{font-size:clamp(1.65rem,8vw,2.9rem)}
+}
+@media(max-width:380px){
+  .tabs a{flex-basis:37%}
+  .passport-nav{padding:.7rem .6rem}
+  .passport-nav button{padding-inline:.48rem}
+  .ticket-seat{gap:.35rem}
+  .ticket-preview{max-width:310px}
+}
