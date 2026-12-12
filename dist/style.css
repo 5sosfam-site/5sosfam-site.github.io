@@ -25,3 +25,34 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
 @media(max-width:700px){.ticket-maker-layout{grid-template-columns:1fr}.ticket-placeholder{min-height:140px}}
 @media print{body.printing-ticket>*:not(#ticket-print-sheet){display:none!important}body.printing-ticket #ticket-print-sheet{display:block!important;width:min(85mm,100%);margin:0 auto}}
 [hidden]{display:none!important}
+.era-hero.window{border-color:#554256;background:#19151e;isolation:isolate}
+.era-hero .titlebar{background:#241a2b;border-bottom-color:#5e4055;color:#f6e9dc;letter-spacing:.12em}
+.era-hero .titlebar span:last-child{color:#f38ab8}
+.era-hero .intro{min-height:0;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);gap:clamp(1.5rem,4vw,3.7rem);padding:clamp(1.4rem,4.3vw,3.25rem);overflow:hidden;background:radial-gradient(ellipse at 82% 43%,#472639 0,transparent 58%),radial-gradient(ellipse at 12% 100%,#2d293d 0,transparent 60%),#19151e}
+.era-hero .intro::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#f5d8e3 1px,transparent 1px) 0 0/8px 8px;opacity:.1;mask-image:linear-gradient(125deg,#000,transparent 64%)}
+.era-hero .hero-copy{position:relative;min-width:0}
+.era-hero .tag{color:#8ce3e9;letter-spacing:.11em;margin-bottom:clamp(.7rem,2vw,1.15rem)}
+.era-hero h1{font-size:clamp(2.8rem,7.3vw,6.8rem);letter-spacing:-.023em;line-height:.87;margin-bottom:clamp(1.25rem,3vw,2rem);color:#fff3e3;text-shadow:3px 3px #19151e}
+.era-hero .hero-headline,.era-hero h1 em{display:block;white-space:nowrap}
+.era-hero h1 em{width:max-content;margin:.07em 0 0 -.025em;padding:.04em .13em .09em;background:#f477a6;color:#241724;transform:rotate(-3deg);text-shadow:none;clip-path:polygon(2% 3%,100% 0,99% 92%,2% 100%,0 18%)}
+.era-hero .progress-line{color:#f7e4d8}.era-hero #progress-pct{color:#e8f578}
+.era-hero progress::-webkit-progress-value{background:repeating-linear-gradient(100deg,#e8f578 0 12px,#c7d765 12px 14px)}
+.era-hero progress::-moz-progress-bar{background:#e8f578}
+.era-art{position:relative;isolation:isolate;min-width:0;align-self:center;width:min(100%,430px);justify-self:center}
+.era-frame{position:relative;border:4px solid #faeadd;border-radius:4px;overflow:hidden;transform:rotate(2.2deg);box-shadow:9px 9px 0 #111017,14px 13px 0 #759baf}
+.era-frame img{width:100%;height:auto;aspect-ratio:1.12;object-fit:cover;object-position:center 48%;display:block;filter:saturate(.92) contrast(1.04)}
+.era-frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(155deg,transparent 62%,#351a3550)}
+.era-tape{position:absolute;left:35%;top:-.63rem;width:26%;height:1.25rem;background:#b1e1e3;opacity:.84;transform:rotate(-6deg);clip-path:polygon(3% 0,100% 6%,95% 100%,0 89%);mix-blend-mode:screen}
+.era-star,.era-flash{position:absolute;line-height:1;pointer-events:none;z-index:1}
+.era-star{bottom:-.24em;left:-.28em;font-size:clamp(3.15rem,7vw,6rem);color:#e8f578;-webkit-text-stroke:2px #251a2b;text-shadow:4px 4px #251a2b;transform:rotate(-14deg)}
+.era-flash-top{top:-.34em;right:-.15em;color:#fff3e3;text-shadow:0 0 14px #f477a6;font-size:clamp(2.3rem,5vw,4.4rem)}
+.era-flash-bottom{bottom:7%;right:-.44em;color:#8ce3e9;text-shadow:0 0 10px #8ce3e966;font-size:clamp(1.6rem,3vw,2.7rem)}
+@media(prefers-reduced-motion:no-preference){.era-star{animation:era-rock 5.4s ease-in-out infinite}.era-flash{animation:era-glint 4.8s ease-in-out infinite}.era-flash-bottom{animation-delay:-2.5s}}
+@keyframes era-rock{0%,100%{transform:translateY(0) rotate(-14deg)}50%{transform:translateY(-6px) rotate(-8deg)}}
+@keyframes era-glint{0%,100%{opacity:.92;scale:1}50%{opacity:.55;scale:.88}}
+@media(max-width:700px){.era-hero .intro{grid-template-columns:1fr;gap:1.65rem;padding:clamp(1.1rem,5vw,2rem)}.era-hero h1{font-size:clamp(2.3rem,11vw,5rem)}.era-art{width:min(94%,420px);margin-bottom:.6rem}.era-frame img{aspect-ratio:1.58}.era-hero .tag{font-size:.72rem}}
+.stamp-paper{background-color:#f9edda;background-image:radial-gradient(#9a778e45 .75px,transparent .75px);background-size:9px 9px}
+.star-stamp{width:clamp(112px,24vw,160px);height:auto;aspect-ratio:9/8}
+.stamp-artwork{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px #3523352d);pointer-events:none}
+.stamp-field{inset-block:76px;inset-inline:min(30%,84px)}
+@media(max-width:680px){.star-stamp{width:clamp(102px,30vw,142px)}.stamp-field{inset-inline:min(31%,75px)}}

@@ -173,13 +173,58 @@ const idText=()=> '5SOSFam - '+passportId;
 const passportState=()=>({stamps:chosenStamps,positions:stampPositions,id:passportId});
 try{localStorage.setItem(passportStorage,JSON.stringify(passportState()));}catch{}
 if(chosenStamps.length) passportPage=1;
-const stampColors=['#ff84b4','#e6fa7b','#7edee4','#ffac72','#c3a5ff','#f8d887','#9ce5b0','#f3a4df'];
+const stampColors=['#ff5da4','#e8f578','#67e0e5','#ff975d','#c6a2fa','#ffd884','#90dfba','#fa8cbf'];
 function stampColor(show){
   const country=countryFor(cityName(show));
   let hash=2166136261;
   for(const char of country) hash=Math.imul(hash^char.codePointAt(0),16777619);
   return stampColors[(hash>>>0)%stampColors.length];
 }
+const stampOutline='M90 5 112 46 167 52 130 87 140 149 90 125 40 149 50 87 13 52 68 46Z';
+const stampPlate='M54 72 127 69 131 114 49 118Z';
+const stampFlash='M125 53 128 61 136 64 128 67 125 75 122 67 114 64 122 61Z';
+const stampInk='#211826';
+const stampPaper='#fff3e3';
+function stampLabel(show){
+  const city=cityName(show).toLocaleUpperCase('en');
+  if(city.length<=12) return [city];
+  const spaces=[...city.matchAll(/ /g)].map(match=>match.index);
+  if(!spaces.length) return [city];
+  const split=spaces.reduce((best,index)=>Math.abs(city.length/2-index)<Math.abs(city.length/2-best)?index:best);
+  return [city.slice(0,split),city.slice(split+1)];
+}
+function stampTypography(show){
+  const lines=stampLabel(show);
+  return [...lines.map((label,index)=>[label,lines.length===1?94:86+11*index,lines.length===1?13:10.5]),
+    ['5SOS WORLD TOUR',lines.length===1?108:109,6.4]];
+}
+function stampArtwork(show){
+  const color=stampColor(show);
+  const label=stampTypography(show).map(([line,y,size])=>{
+    const fit=[...line].length*size*.7>69?' textLength="69" lengthAdjust="spacingAndGlyphs"':'';
+    return '<text x="90" y="'+y+'" font-size="'+size+'"'+fit+'>'+escapeHTML(line)+'</text>';
+  }).join('');
+  return '<svg class="stamp-artwork" viewBox="0 0 180 160" role="img" aria-label="'+escapeHTML(cityName(show)+' · '+fullDate(show.date)+' · 5SOS World Tour')+'">'+
+    '<path d="'+stampOutline+'" transform="translate(3 4)" fill="'+stampInk+'"/>'+
+    '<path d="'+stampOutline+'" fill="'+color+'" stroke="'+stampInk+'" stroke-width="4" stroke-linejoin="round"/>'+
+    '<path d="'+stampOutline+'" transform="translate(12 11) scale(.87)" fill="none" stroke="'+stampInk+'" stroke-width="1.3" stroke-dasharray="2 3"/>'+
+    '<path d="'+stampPlate+'" fill="'+stampInk+'"/><path d="'+stampFlash+'" fill="'+stampPaper+'" stroke="'+stampInk+'" stroke-width="1.5"/>'+
+    '<g fill="'+stampPaper+'" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900">'+label+'</g></svg>';
+}
+function paintPassportStamp(ctx,show){
+  const outline=new Path2D(stampOutline);
+  ctx.lineJoin='round';
+  ctx.save();ctx.translate(3,4);ctx.fillStyle=stampInk;ctx.fill(outline);ctx.restore();
+  ctx.fillStyle=stampColor(show);ctx.fill(outline);ctx.lineWidth=4;ctx.strokeStyle=stampInk;ctx.stroke(outline);
+  ctx.save();ctx.translate(12,11);ctx.scale(.87,.87);ctx.lineWidth=1.3;ctx.setLineDash([2,3]);ctx.stroke(outline);ctx.restore();
+  ctx.fillStyle=stampInk;ctx.fill(new Path2D(stampPlate));
+  const flash=new Path2D(stampFlash);
+  ctx.fillStyle=stampPaper;ctx.fill(flash);ctx.lineWidth=1.5;ctx.stroke(flash);
+  for(const [line,y,size] of stampTypography(show)){
+    ctx.font='900 '+size+'px Arial Black, Arial, sans-serif';ctx.fillText(line,90,y,69);
+  }
+}
+
 const stampPosition=(id,index)=>stampPositions[id]||[index%2,Math.floor(index/2)];
 function renderStampOptions(){
   const picker=$('stamp-date');
@@ -202,10 +247,9 @@ function passportSheet(page,editable){
       const id=stampKey(show);
       const [x,y]=stampPosition(id,index);
       const name=escapeHTML(cityName(show));
-      return '<div class="star-stamp'+(id===selectedStamp&&editable?' selected-stamp':'')+'" style="left:'+x*100+'%;top:'+y*100+'%;--stamp-color:'+stampColor(show)+'" '+
+      return '<div class="star-stamp'+(id===selectedStamp&&editable?' selected-stamp':'')+'" style="left:'+x*100+'%;top:'+y*100+'%" '+
         (editable?'data-stamp="'+escapeHTML(id)+'" tabindex="0" aria-label="Move '+name+' stamp"':'')+
-        '><div class="star-face"><strong>'+name+'</strong><small>5SOS World Tour</small></div>'+
-        '</div>';
+        '>'+stampArtwork(show)+'</div>';
     }).join('')+'</div></div>':'<p>Your concert stamps will appear here.</p>')+'</div>';
 }
 const coverFigures=[
@@ -380,16 +424,9 @@ function drawPassportPage(page){
     pageStamps(page).forEach((show,index)=>{
       const [px,py]=stampPosition(stampKey(show),index);
       const x=180+840*px,y=285+300*py;
-      ctx.beginPath();
-      for(let i=0;i<10;i++){
-        const angle=-Math.PI/2+i*Math.PI/5;
-        const radius=i%2?68:116;
-        ctx.lineTo(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius);
-      }
-      ctx.closePath();
-      ctx.fillStyle=stampColor(show);ctx.fill();
-      ctx.fillStyle='#251b2b';ctx.font='bold 21px sans-serif';ctx.fillText(cityName(show),x,y+5,128);
-      ctx.font='16px sans-serif';ctx.fillText('5SOS World Tour',x,y+27,125);
+      ctx.save();ctx.translate(x-116,y-102);ctx.scale(1.29,1.29);
+      paintPassportStamp(ctx,show);
+      ctx.restore();
     });
   }
   return canvas;
