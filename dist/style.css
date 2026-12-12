@@ -148,8 +148,8 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   width:min(100%,416px);padding:1rem clamp(1rem,4vw,2.2rem) 1.3rem;
   perspective:950px;
 }
-.ticket-card{position:relative;isolation:isolate;transform-origin:center}
-.ticket-card #ticket-image{display:block;position:relative;width:100%;height:auto}
+.ticket-card{position:relative;isolation:isolate;transform-origin:center;filter:drop-shadow(4px 5px #100e16)}
+.ticket-card #ticket-image{display:block;position:relative;width:100%;height:auto;filter:none}
 .ticket-foil{
   position:absolute;inset:2.19% 3.5% auto;height:52.5%;overflow:hidden;
   background:radial-gradient(ellipse at 15% 75%,#ff81a7 0,transparent 56%),
