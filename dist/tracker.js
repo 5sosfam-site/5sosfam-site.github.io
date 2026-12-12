@@ -23,7 +23,7 @@ function renderNextStop(){
     '</span></div><div class="ticket-stub"><strong>'+(days||'Today')+'</strong><span>'+
     (days===1?'day to go':days>1?'days to go':'show day')+'</span></div>';
 }
-showSummary($('last-show'),'LAST SHOW',pastShows.at(-1));
+showSummary($('last-show'),'LAST STOP',pastShows.at(-1));
 
 const map = $('world-map');
 const mapViews = {world:[0,0,900,350],americas:[125,34,235,322],europe:[408,34,126,104],asia:[565,81,335,238]};

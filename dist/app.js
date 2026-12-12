@@ -94,23 +94,25 @@ function renderTour(){
     if(!regions.has(event.region)) regions.set(event.region,new Map());
     const cities=regions.get(event.region);
     const city=cityName(event);
-    if(!cities.has(city)) cities.set(city,[]);
-    cities.get(city).push(event);
+    if(!cities.has(city)) cities.set(city,{past:[],upcoming:[]});
+    const status=isPast(event)?'past':'upcoming';
+    cities.get(city)[status].push(event);
   }
   $('tour-count').textContent=list.length+(list.length===1?' event':' events');
   $('events').innerHTML=[...regions].map(([name,cities])=>'<section class="tour-region"><h3 class="month">'+name+
-    '</h3><div class="city-grid">'+[...cities].map(([city,events])=>{
-      const next=events.find(event=>!isPast(event));
-      const songs=[...new Set(events.flatMap(event=>event.surprise))];
+    '</h3><div class="city-grid">'+[...cities].flatMap(([city,groups])=>
+      Object.entries(groups).filter(([,events])=>events.length).map(([status,events])=>{
+      const upcoming=status==='upcoming';
+      const songs=upcoming?[]:[...new Set(events.flatMap(event=>event.surprise))];
       const dates=events.map(event=>event.end?dateLabel(event.date)+' – '+fullDate(event.end):fullDate(event.date));
       const places=[...new Set(events.map(event=>event.festival||event.venue).filter(venue=>venue&&venue!=='TBA'))];
       const badges=[...new Set(events.filter(event=>event.kind!=='Concert').map(event=>event.kind))];
-      return '<button class="city-card" data-event="'+TOUR.events.indexOf(next||events[0])+'"><span class="city-copy"><span class="city-title"><strong>'+
+      return '<button class="city-card" data-show-status="'+status+'" data-event="'+TOUR.events.indexOf(events[0])+'"><span class="city-copy"><span class="city-title"><strong>'+
         escapeHTML(city)+'</strong><small>'+escapeHTML(countryFor(city))+'</small></span><span class="city-meta">'+escapeHTML(dates.join(' · '))+'</span>'+
         (places.length?'<span class="city-meta">'+escapeHTML(places.join(' · '))+'</span>':'')+
         (songs.length?'<span class="event-song">♥ '+escapeHTML(songs.join(' · '))+'</span>':'')+'</span><span class="city-badges"><span class="pill">'+
-        (next?'Upcoming':'Done')+'</span>'+badges.map(badge=>'<span class="pill special">'+badge+'</span>').join('')+'</span></button>';
-    }).join('')+'</div></section>').join('')||'<p class="muted">No events match these filters.</p>';
+        (upcoming?'Upcoming':'Done')+'</span>'+badges.map(badge=>'<span class="pill special">'+badge+'</span>').join('')+'</span></button>';
+    })).join('')+'</div></section>').join('')||'<p class="muted">No events match these filters.</p>';
 }
 $('show-filters').addEventListener('click',event=>{
   const button=event.target.closest('[data-status]');
@@ -160,8 +162,9 @@ function showDetail(html,mode="show"){
 }
 function showCity(event){
   const city=cityName(event);
-  const dates=TOUR.events.filter(item=>cityName(item)===city);
-  showDetail('<p class="tag">'+event.region+'</p><h2 id="detail-title">'+escapeHTML(city)+'</h2>'+dates.map(item=>{
+  const past=isPast(event);
+  const dates=TOUR.events.filter(item=>cityName(item)===city&&isPast(item)===past);
+  showDetail('<p class="tag">'+event.region+' · '+(past?'Past Shows':'Upcoming Shows')+'</p><h2 id="detail-title">'+escapeHTML(city)+'</h2>'+dates.map(item=>{
     const index=TOUR.events.indexOf(item);
     const selected=event===item;
     const soloNote=item.solo?'SOLOSOS in the main set':item.surprise.includes('SOLOSOS')?'SOLOSOS as the surprise segment':item.solo===false?'SOLOSOS absent from the main set':'SOLOSOS status unavailable';
