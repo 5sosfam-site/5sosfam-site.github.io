@@ -6,11 +6,10 @@
 <meta name="description" content="5 Seconds of Summer’s world tour tracker, city setlists, surprise songs and fan passport.">
 <title>Everyone’s a Star! · 5SOS World Tour Tracker</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="data.js"></script><script defer src="catalog.js"></script><script defer src="app.js"></script><script defer src="tracker.js"></script><script defer src="your-star.js"></script>
+<script defer src="data.js"></script><script defer src="catalog.js"></script><script defer src="app.js"></script><script defer src="tracker.js"></script><script defer src="chrome-star.js"></script><script defer src="your-star.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap bar"><a class="wordmark" href="#tour">5SOS<span>★</span></a><span class="edition">2026–27 WORLD TOUR ARCHIVE</span><a class="spotify-top" href="https://open.spotify.com/artist/5Rl15oVamLq7FbSb0NNBNy" target="_blank" rel="noopener">♫ <span>5SOS on Spotify</span></a></div></header>
-<div class="wrap masthead">
 <section class="window hero era-hero" aria-labelledby="hero-title">
 <div class="titlebar"><span>WORLD_TOUR_TRACKER.EXE</span><span aria-hidden="true">✦ ★ ✧</span></div>
 <div class="intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p><h1 id="hero-title"><span class="hero-headline">EVERYONE’S</span><em>A STAR!</em></h1><div class="progress-line"><label for="tour-progress">Tour Progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
@@ -20,6 +19,7 @@
   <span class="era-flash era-flash-bottom" aria-hidden="true">✧</span><span class="era-tape" aria-hidden="true"></span>
 </div></div>
 </section>
+<div class="wrap masthead">
 <div class="tour-strip"><div id="next-show" class="ticket"></div><div id="last-show"></div></div>
 <nav class="tabs" aria-label="Site sections"><a href="#tour">Tour</a><a href="#songs">Songs</a><a href="#ticket">Ticket</a><a href="#passport">5SOS Passport</a><a href="#your-star">Your Star!</a></nav>
 </div>
@@ -123,7 +123,7 @@
           <label>Marks<select name="marks"><option value="none">None</option><option value="freckles">Freckles</option><option value="mole">Beauty Mark</option><option value="both">Freckles &amp; Beauty Mark</option></select></label>
           <label>Piercing<select name="piercing"><option value="none">None</option><option value="hoop">Hoop</option><option value="stud">Star Stud</option><option value="barbell">Barbell</option></select></label>
           <label>Piercing Tip<select name="tip" disabled><option value="0">Top</option><option value="1">Upper Right</option><option value="2">Lower Right</option><option value="3">Lower Left</option><option value="4">Upper Left</option></select></label>
-          <label>Extra<select name="extra"><option value="none">None</option><option value="stars">Little Stars</option><option value="glints">Glints</option><option value="sparkles">Sparkles</option><option value="glitter">Glitter</option></select></label>
+          <label>Extra<select name="extra"><option value="none">None</option><option value="stars">Little Stars</option><option value="glints">Glints</option><option value="sparkles">Sparkles</option><option value="glitter">Glitter</option><option value="shooting">Shooting Star</option><option value="waves">Waves</option></select></label>
           <label>Lighting<select name="lighting"><option value="none">None</option><option value="spotlight">Spotlight</option><option value="halo">Neon Halo</option><option value="beams">Stage Beams</option><option value="flash">Camera Flash</option></select></label>
         </div>
       </fieldset>

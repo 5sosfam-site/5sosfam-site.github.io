@@ -11,6 +11,7 @@
     wonky:[[213,39],[244,147],[355,137],[271,219],[284,334],[195,265],[91,320],[129,209],[49,151],[159,148]],
     spiked:[[222,36],[233,135],[363,100],[273,205],[315,338],[197,258],[92,356],[124,225],[39,164],[156,143]]
   };
+  const chromeTips=[[198,39],[239,112],[355,150],[315,194],[303,340],[197,302],[91,340],[91,195],[45,150],[150,124]];
   const glasses={
     aviator:'<path d="M129 163 Q160 155 189 169 L184 197 Q177 221 153 215 Q130 210 129 163Z M271 163 Q240 155 211 169 L216 197 Q223 221 247 215 Q270 210 271 163Z M187 174 Q200 162 213 174 M188 165 L212 165"/>',
     cat:'<path d="M127 158 Q153 169 189 168 Q188 202 169 208 Q140 208 127 158Z M273 158 Q247 169 211 168 Q212 202 231 208 Q260 208 273 158Z M188 177 Q200 171 212 177"/>',
@@ -87,7 +88,8 @@
     return '<pattern id="star-glitter" width="104" height="113" patternUnits="userSpaceOnUse">'+flakes+'</pattern>';
   }
   function markup(animate=false){
-    const points=shapes[design.shape]||shapes.regular;
+    const chrome=design.shape==='chrome';
+    const points=chrome?chromeTips:shapes[design.shape]||shapes.regular;
     const outline=pointsForOutline(points,design.edge==='jagged');
     const stroke=design.edge==='bold'?9:design.edge==='thin'?3:4;
     const hollow=design.fill==='hollow';
@@ -98,12 +100,24 @@
     const ink=monochrome?darkTint:'#21172b';
     const highlight=monochrome?paleTint:'#fff';
     const markColour=hollow?'#e9c8dc':ink;
-    const chrome=design.shape==='chrome';
     const sketch=design.shape==='sketch';
     const glitter=design.extra==='glitter';
     const specular=(x,y,scale)=>`<g transform="translate(${x} ${y}) scale(${scale})"><circle r="21" fill="url(#star-specular)"/><path d="${sparkle}" fill="${highlight}"/></g>`;
-    const shape=design.shape==='rounded'&&design.edge!=='jagged'?
+    const shape=(design.shape==='rounded'||chrome)&&design.edge!=='jagged'?
       '<path d="'+roundedOutline(points)+'"':'<polygon points="'+outline+'"';
+    const chromeImage='<use href="#star-chrome-image"/>';
+    const chromeMask=chrome&&!hollow?' mask="url(#star-chrome-mask)"':'';
+    const channels=design.color.slice(1).match(/../g).map(value=>parseInt(value,16)/255);
+    const chromeDefinitions=chrome&&!hollow?`
+      <image id="star-chrome-image" x="40" y="39" width="320" height="309" href="${chromeStarImage}"/>
+      <mask id="star-chrome-mask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="380">${chromeImage}</mask>
+      <filter id="star-chrome-tint" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0"/>
+        <feComponentTransfer>${['R','G','B'].map((channel,i)=>{
+          const tone=channels[i];
+          return `<feFunc${channel} type="table" tableValues="0 ${.16+tone*.1} ${.24+tone*.23} ${.42+tone*.31} ${.67+tone*.24} 1"/>`;
+        }).join('')}</feComponentTransfer>
+      </filter>`:'';
     const sweepDefinitions=animate&&monochrome?
       `<clipPath id="star-sweep-clip">${shape}/></clipPath>
        <linearGradient id="star-sweep-tint">
@@ -112,7 +126,7 @@
          <stop offset="1" stop-color="${paleTint}" stop-opacity="0"/>
        </linearGradient>`:'';
     const sweep=sweepDefinitions?
-      '<g clip-path="url(#star-sweep-clip)"><g class="star-mono-sweep" opacity="0"><rect x="-162" y="-28" width="130" height="436" transform="rotate(-15 -97 190)" fill="url(#star-sweep-tint)"/></g></g>':'';
+      '<g'+(chromeMask||' clip-path="url(#star-sweep-clip)"')+'><g class="star-mono-sweep" opacity="0"><rect x="-162" y="-28" width="130" height="436" transform="rotate(-15 -97 190)" fill="url(#star-sweep-tint)"/></g></g>':'';
     const actualTip=points[Number(design.tip)*2];
     const dx=actualTip[0]-200,dy=actualTip[1]-196;
     const tipLength=Math.hypot(dx,dy);
@@ -120,18 +134,17 @@
     const tipAngle=Math.atan2(dy,dx)*180/Math.PI+90;
     const transform='translate('+tipX+' '+tipY+') rotate('+tipAngle+')';
     const accents='<defs><linearGradient id="star-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".38" stop-color="#a9a5c0"/><stop offset=".68" stop-color="#fceff9"/><stop offset="1" stop-color="#8f7e9c"/></linearGradient>'+
-      '<linearGradient id="star-chrome" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#fff"/><stop offset=".29" stop-color="'+design.color+'"/><stop offset=".48" stop-color="#100f20"/><stop offset=".57" stop-color="#fff"/><stop offset=".72" stop-color="'+design.color+'"/><stop offset="1" stop-color="#232332"/></linearGradient>'+
       '<radialGradient id="star-light"><stop stop-color="'+design.color+'" stop-opacity=".7"/><stop offset=".43" stop-color="'+design.color+'" stop-opacity=".24"/><stop offset="1" stop-color="'+design.color+'" stop-opacity="0"/></radialGradient>'+
-      '<linearGradient id="star-beam" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="'+design.color+'" stop-opacity="0"/></linearGradient>'+
       `<linearGradient id="star-mono" x2=".82" y2="1"><stop stop-color="${lightTint}"/><stop offset=".48" stop-color="${design.color}"/><stop offset="1" stop-color="${darkTint}"/></linearGradient>`+
       `<linearGradient id="glitter-base" x2=".92" y2="1"><stop stop-color="${darkTint}"/><stop offset=".29" stop-color="${design.color}"/><stop offset=".44" stop-color="${lightTint}"/><stop offset=".58" stop-color="${design.color}"/><stop offset=".88" stop-color="${darkTint}"/><stop offset="1" stop-color="${lightTint}"/></linearGradient>`+
       `<radialGradient id="star-specular"><stop stop-color="${highlight}" stop-opacity=".88"/><stop offset=".29" stop-color="${lightTint}" stop-opacity=".62"/><stop offset="1" stop-color="${lightTint}" stop-opacity="0"/></radialGradient>`+
       `<radialGradient id="star-ring"><stop offset=".49" stop-color="${design.color}" stop-opacity="0"/><stop offset=".65" stop-color="${design.color}" stop-opacity=".45"/><stop offset=".71" stop-color="${lightTint}" stop-opacity=".93"/><stop offset=".78" stop-color="${design.color}" stop-opacity=".55"/><stop offset="1" stop-color="${design.color}" stop-opacity="0"/></radialGradient>`+
       `<linearGradient id="stage-beam" x2="0" y2="1"><stop stop-color="${lightTint}" stop-opacity=".84"/><stop offset="1" stop-color="${design.color}" stop-opacity="0"/></linearGradient>`+
       (glitter?glitterPattern([highlight,lightTint,'#fff8e2',darkTint,design.color,monochrome?lightTint:'#daf7ff']):'')+
-      sweepDefinitions+'</defs>';
+      '<linearGradient id="star-trail"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="'+lightTint+'"/></linearGradient>'+
+      chromeDefinitions+sweepDefinitions+'</defs>';
     const lighting={
-      spotlight:'<ellipse cx="200" cy="200" rx="194" ry="176" fill="url(#star-light)"/><path d="M176 4 H224 L376 355 H24Z" fill="url(#star-beam)" opacity=".34"/>',
+      spotlight:'<ellipse cx="200" cy="200" rx="194" ry="176" fill="url(#star-light)"/>',
       halo:'<ellipse cx="200" cy="192" rx="184" ry="169" fill="url(#star-ring)"/>',
       beams:'<ellipse cx="200" cy="273" rx="182" ry="88" fill="url(#star-light)"/><path d="M44 20 60 10 348 314 168 362Z M340 10 356 20 232 362 52 314Z" fill="url(#stage-beam)" opacity=".69"/>',
       flash:'<ellipse cx="200" cy="187" rx="189" ry="161" fill="url(#star-specular)"/><path d="M25 186h350M64 306 336 66M52 85l296 207" stroke="${lightTint}" stroke-width="2" opacity=".56"/>'.replace('${lightTint}',lightTint)+specular(332,72,.78)+specular(62,267,.46)
@@ -139,26 +152,36 @@
     const extras={
       stars:'<g fill="#ef9cc5" stroke="'+ink+'" stroke-width="2"><path d="M0 -15 4 -5 15 -4 7 3 9 14 0 8 -9 14 -7 3 -15 -4 -4 -5Z" transform="translate(79 101)"/><path d="M0 -15 4 -5 15 -4 7 3 9 14 0 8 -9 14 -7 3 -15 -4 -4 -5Z" transform="translate(332 249) scale(.85)"/></g>',
       glints:'<g fill="none" stroke="#96ebef" stroke-width="4" stroke-linecap="round"><path d="M85 98 70 82 M93 87 91 68 M313 253 333 247 M309 265 327 278 M296 271 302 290"/></g>',
-      sparkles:'<g fill="#e8f578" stroke="'+ink+'" stroke-width="2"><path d="'+sparkle+'" transform="translate(85 92)"/><path d="'+sparkle+'" transform="translate(309 80) scale(.7)"/><path d="'+sparkle+'" transform="translate(322 272) scale(.82)"/></g>'
+      sparkles:'<g fill="#e8f578" stroke="'+ink+'" stroke-width="2"><path d="'+sparkle+'" transform="translate(85 92)"/><path d="'+sparkle+'" transform="translate(309 80) scale(.7)"/><path d="'+sparkle+'" transform="translate(322 272) scale(.82)"/></g>',
+      shooting:`<g class="star-shooting"><path d="M34 115 Q81 96 139 72" fill="none" stroke="url(#star-trail)" stroke-width="4" stroke-linecap="round"/>${specular(143,70,.85)}</g>`,
+      waves:`<g class="star-waves" fill="none" stroke-linecap="round">
+        <path d="M18 256 C76 188 113 278 181 253 S283 156 386 226" stroke="${design.color}" stroke-width="5" opacity=".56"/>
+        <path d="M22 280 C75 212 113 304 191 267 S297 198 380 244" stroke="${lightTint}" stroke-width="2" opacity=".72"/>
+        <path d="M26 304 C90 246 130 306 211 294 S301 234 371 266" stroke="${design.color}" stroke-width="3" opacity=".42"/>
+      </g>`
     };
+    const extra=extras[design.extra];
+    const extraLayer=extra?'<g'+(animate?' class="star-extra star-extra-'+design.extra+'"':'')+'>'+extra+'</g>':'';
     const backHoop=design.piercing==='hoop'?'<g transform="'+transform+'"><path d="M-8 -23C-2 -31 13 -29 15 -18" fill="none" stroke="#261a30" stroke-width="7" stroke-linecap="round"/><path d="M-8 -23C-2 -31 13 -29 15 -18" fill="none" stroke="url(#star-metal)" stroke-width="4.5" stroke-linecap="round"/></g>':'';
     const lineColor=hollow||sketch?design.color:ink;
-    const fill=hollow?'none':glitter?'url(#glitter-base)':monochrome?'url(#star-mono)':chrome?'url(#star-chrome)':design.color;
-    const body=shape+' fill="'+fill+'" stroke="'+lineColor+'" stroke-width="'+stroke+'" stroke-linejoin="'+(design.edge==='jagged'?'bevel':'round')+'"/>';
+    const fill=hollow?'none':glitter?'url(#glitter-base)':monochrome?'url(#star-mono)':design.color;
+    const body=chromeMask?'<g filter="url(#star-chrome-tint)">'+chromeImage+'</g>':
+      shape+' fill="'+fill+'" stroke="'+lineColor+'" stroke-width="'+stroke+'" stroke-linejoin="'+(design.edge==='jagged'?'bevel':'round')+'"/>';
     const scribble=sketch?'<g fill="none" stroke="'+(hollow?design.color:ink)+'" stroke-linecap="round" stroke-linejoin="round">'+
       '<path d="M198 43 300 324 46 159 352 154 102 332 195 48 295 332 54 152 350 161 109 328 197 60" stroke-width="'+Math.max(2,stroke*.56)+'"/>'+
       '<path d="M201 55 287 317 49 168 347 149 114 319 188 48 308 326 58 160 356 168 101 325" opacity=".77" stroke-width="2.1"/>'+
       '<path d="M114 315 345 157 62 156 M196 48 291 308 77 171" opacity=".55" stroke-width="2"/></g>':'';
     const border=design.shape==='double'?
-      '<polygon points="'+outline+'" transform="translate(41 40) scale(.795)" fill="none" stroke="'+(hollow?design.color:monochrome?paleTint:'#fff3ee')+'" stroke-width="5" stroke-linejoin="round"/>':
-      chrome?'<g fill="none" stroke="'+(hollow?design.color:monochrome?paleTint:'#fcf5ff')+'" stroke-linejoin="round"><path d="M201 72 Q213 119 236 154 Q255 169 324 167 Q268 195 251 218 Q247 236 272 303 Q222 269 199 253 Q175 258 125 302 Q144 245 145 221 Q131 198 77 168 Q145 165 165 154 Q185 123 201 72Z" stroke-width="5"/><path d="M178 149 Q197 107 201 87 Q208 138 228 164 Q199 175 150 170" opacity=".76" stroke-width="2.5"/></g>':'';
+      '<polygon points="'+outline+'" transform="translate(41 40) scale(.795)" fill="none" stroke="'+(hollow?design.color:monochrome?paleTint:'#fff3ee')+'" stroke-width="5" stroke-linejoin="round"/>':'';
     const shinePoints=hollow?points.filter((_,index)=>index%2===0).slice(0,4):[[200,104],[165,181],[235,182],[201,236]];
-    const glitterLayer=glitter?shape+' fill="'+(hollow?'none':'url(#star-glitter)')+'" stroke="'+(hollow?'url(#star-glitter)':'none')+'" stroke-width="'+stroke+'" stroke-linejoin="round"/>'+
+    const glitterSurface=chromeMask?'<rect width="400" height="380" fill="url(#star-glitter)" opacity=".7"'+chromeMask+'/>':
+      shape+' fill="'+(hollow?'none':'url(#star-glitter)')+'" stroke="'+(hollow?'url(#star-glitter)':'none')+'" stroke-width="'+stroke+'" stroke-linejoin="round"/>';
+    const glitterLayer=glitter?glitterSurface+
       '<g'+(animate?' class="star-glitter-glints"':'')+'>'+
       shinePoints.map(([x,y],index)=>specular(x,y,[.45,.8,.55,.38][index])).join('')+'</g>':'';
     const freckleDots=[[149,222],[158,226],[167,221],[233,221],[242,226],[251,222]];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 380" role="img" aria-label="Your custom star with selected colours and accessories">'+
-      accents+(lighting[design.lighting]||'')+(extras[design.extra]||'')+backHoop+body+glitterLayer+sweep+border+scribble+
+      accents+(lighting[design.lighting]||'')+extraLayer+backHoop+body+glitterLayer+sweep+border+scribble+
       (design.glasses!=='none'?`<g fill="${monochrome?darkTint:'#362741'}" stroke="${monochrome?paleTint:'#f6ddee'}" stroke-width="4" stroke-linejoin="round">`+glasses[design.glasses]+'</g>':'')+
       (design.marks==='freckles'||design.marks==='both'?'<g fill="'+markColour+'">'+freckleDots.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.4"/>').join('')+'</g>':'')+
       (design.marks==='mole'||design.marks==='both'?'<circle cx="236" cy="240" r="4.4" fill="'+markColour+'"/>':'')+

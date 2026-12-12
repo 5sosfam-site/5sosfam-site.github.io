@@ -265,9 +265,10 @@ function coverMark(){
     '<g fill="'+coverInk+'">'+coverFigures.map(path=>'<path d="'+path+'"/>').join('')+'</g></svg>';
 }
 const coverLogoSources=['passport-tally.jpg','passport-oval.jpg'];
+const passportFrameSource='passport-chrome-frame.png';
 const coverOvalCrop=[.253,.21,.496,.312];
 function passportCover(){
-  return '<div class="book-cover passport-cover"><div class="cover-frame"><img class="passport-tally-logo" src="'+coverLogoSources[0]+'" alt="5SOS tally logo">'+
+  return '<div class="book-cover passport-cover"><img class="passport-chrome-frame" src="'+passportFrameSource+'" alt=""><div class="cover-frame"><img class="passport-tally-logo" src="'+coverLogoSources[0]+'" alt="5SOS tally logo">'+
     '<h3>PASSPORT</h3><div class="cover-mark">'+coverMark()+'</div>'+
     '<div class="cover-signature"><span class="passport-oval-logo"><img src="'+coverLogoSources[1]+'" alt="Oval star logo"></span>'+
     '<p class="cover-tour">EVERYONE’S A STAR!<br><span>WORLD TOUR</span></p></div></div></div>';
@@ -406,7 +407,7 @@ $('passport-restore').addEventListener('click',()=>{
   }catch{$('passport-note').textContent='That passport code could not be restored.';}
 });
 function loadCoverLogos(){
-  return Promise.all(coverLogoSources.map(src=>new Promise((resolve,reject)=>{
+  return Promise.all([...coverLogoSources,passportFrameSource].map(src=>new Promise((resolve,reject)=>{
     const image=new Image();
     image.onload=()=>resolve(image);
     image.onerror=reject;
@@ -416,27 +417,29 @@ function loadCoverLogos(){
 function drawPassportPage(page,logos){
   const canvas=document.createElement('canvas');
   canvas.width=1200;
-  canvas.height=page?720:1500;
+  canvas.height=page?720:1665;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle=page?'#faf0d9':coverPaper;ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle=page?'#faf0d9':coverPaper;
+  if(page) ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.textAlign='center';
   if(!page){
-    ctx.strokeStyle=coverInk;ctx.lineWidth=9;ctx.strokeRect(55,55,1090,1390);
-    const [tally,oval]=logos;
+    const [tally,oval,frame]=logos;
+    ctx.fillRect(125,122,950,1404);
+    ctx.drawImage(frame,0,0,canvas.width,canvas.height);
     ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(tally,460,110,280,213);
+    ctx.drawImage(tally,500,242,200,152);
     ctx.globalCompositeOperation='source-over';
     ctx.fillStyle=coverInk;
-    ctx.font='900 154px Impact, Arial Black, sans-serif';ctx.fillText('PASSPORT',600,486,1040);
-    ctx.save();ctx.translate(140,390);ctx.scale(2,2);
+    ctx.font='900 140px Impact, Arial Black, sans-serif';ctx.fillText('PASSPORT',600,538,750);
+    ctx.save();ctx.translate(226,470);ctx.scale(1.62,1.62);
     coverFigures.forEach(path=>ctx.fill(new Path2D(path)));
     ctx.restore();
     const [ox,oy,ow,oh]=coverOvalCrop;
     ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,485,1128,230,105);
+    ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,485,1120,230,105);
     ctx.globalCompositeOperation='source-over';
-    ctx.font='bold 66px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1307);
-    ctx.font='bold 40px sans-serif';ctx.fillText('WORLD TOUR',600,1372);
+    ctx.font='bold 58px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1302,680);
+    ctx.font='bold 38px sans-serif';ctx.fillText('WORLD TOUR',600,1360);
   }else{
     ctx.fillStyle='#30223e';ctx.font='bold 58px sans-serif';
     ctx.fillText('TOUR STAMPS · '+page,600,105);
