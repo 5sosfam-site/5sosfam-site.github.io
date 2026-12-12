@@ -50,8 +50,10 @@ const catalog = ALBUMS.map(([title,id,listing])=>({title,id,songs:listing.split(
   return true;
 })}));
 
+const encoreSongs=new Set([key('Everyone’s a Star!'),key('Youngblood')]);
+const encoreLabel=song=>encoreSongs.has(key(song))?'Encore':'';
 function setlist(event) {
-  if(event.date === '2026-07-05') return TOUR.cowboys.map((song,index)=>({song,type:index===20?'Encore':''}));
+  if(event.date === '2026-07-05') return TOUR.cowboys.map(song=>({song,type:encoreLabel(song)}));
   if(event.date === '2026-07-30') return lolla.map((song,index)=>({song,type:index===15?'Encore':index===13?'Cover':''}));
   if(event.kind === 'Afterparty') return [];
   const rows = [];
@@ -60,7 +62,7 @@ function setlist(event) {
     let song = original;
     if(index===10 && event.date>'2026-08-08') song = 'Evolve (Extended Remix)';
     if(index===21 && event.date>='2026-07-22' && event.date<'2026-12-03') song = "Don’t Stop";
-    const type = index>=24 ? 'Encore' : index>=14 && index<18 ? 'SOLOSOS' : '';
+    const type = encoreSongs.has(key(song)) ? 'Encore' : index>=14 && index<18 ? 'SOLOSOS' : '';
     rows.push({song,type});
     if(original==='Amnesia'){
       if(event.date==='2026-11-19') rows.push({song:'High',type:'Extra'});
@@ -73,27 +75,50 @@ function setlist(event) {
   return rows;
 }
 
+const localDay=()=>{
+  const now=new Date();
+  return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+};
+const isPast=event=>!event.upcoming||Date.parse(event.end||event.date)<localDay();
+let tourStatus='all';
 function renderTour(){
-  const query = key($('tour-search').value);
-  const region = $('region').value;
-  const kind = $('kind').value;
-  const showStatus = $('show-status').value;
-  const list = TOUR.events.filter(event=>
-    (!showStatus || showStatus === (event.upcoming?'upcoming':'played')) && (!region||event.region===region) && (!kind||event.kind===kind) &&
-    (!query||key([event.city,event.venue,event.festival||'',event.surprise.join(' '),event.club?'CLUBSOS':'',
-      event.date==='2026-07-30'?'Lollapalooza':event.date==='2026-07-05'?'Cowboys Music Fest':''].join(' ')).includes(query)));
-  $('tour-count').textContent = list.length + (list.length===1?' event':' events');
-  let month = '';
-  $('events').innerHTML = list.map(event=>{
-    const next = event.date.slice(0,7);
-    const heading = next===month?'':'<h3 class="month">'+formatDate(event.date,{month:'long',year:'numeric'})+'</h3>';
-    month = next;
-    const venue = event.venue==='TBA'?'Venue unavailable':event.venue;
-    return heading + '<button class="event" data-event="'+TOUR.events.indexOf(event)+'"><time datetime="'+event.date+'">'+(event.end ? dateLabel(event.date)+'–'+event.end.slice(-2) : dateLabel(event.date))+
-      '</time><span><strong>'+escapeHTML(event.city)+'</strong><small>'+escapeHTML(venue)+'</small></span><span class="event-song">'+
-      escapeHTML(event.surprise.join(' + '))+'</span><span class="pill '+(event.kind==='Concert'?'':'special')+'">'+(event.upcoming?'Upcoming · ':'')+labelKind(event.kind)+'</span></button>';
-  }).join('') || '<p class="muted">No events match these filters.</p>';
+  const query=key($('tour-search').value);
+  const region=$('region').value;
+  const kind=$('kind').value;
+  const list=TOUR.events.filter(event=>
+    (tourStatus==='all'||(tourStatus==='past')===isPast(event))&&(!region||event.region===region)&&(!kind||event.kind===kind)&&
+    (!query||key([event.city,countryFor(cityName(event)),event.venue,event.festival||'',event.surprise.join(' '),
+      event.club?'CLUBSOS':'',event.date==='2026-07-30'?'Lollapalooza':event.date==='2026-07-05'?'Cowboys Music Fest':''].join(' ')).includes(query)));
+  const regions=new Map();
+  for(const event of list){
+    if(!regions.has(event.region)) regions.set(event.region,new Map());
+    const cities=regions.get(event.region);
+    const city=cityName(event);
+    if(!cities.has(city)) cities.set(city,[]);
+    cities.get(city).push(event);
+  }
+  $('tour-count').textContent=list.length+(list.length===1?' event':' events');
+  $('events').innerHTML=[...regions].map(([name,cities])=>'<section class="tour-region"><h3 class="month">'+name+
+    '</h3><div class="city-grid">'+[...cities].map(([city,events])=>{
+      const next=events.find(event=>!isPast(event));
+      const songs=[...new Set(events.flatMap(event=>event.surprise))];
+      const dates=events.map(event=>event.end?dateLabel(event.date)+' – '+fullDate(event.end):fullDate(event.date));
+      const places=[...new Set(events.map(event=>event.festival||event.venue).filter(venue=>venue&&venue!=='TBA'))];
+      const badges=[...new Set(events.filter(event=>event.kind!=='Concert').map(event=>event.kind))];
+      return '<button class="city-card" data-event="'+TOUR.events.indexOf(next||events[0])+'"><span class="city-copy"><span class="city-title"><strong>'+
+        escapeHTML(city)+'</strong><small>'+escapeHTML(countryFor(city))+'</small></span><span class="city-meta">'+escapeHTML(dates.join(' · '))+'</span>'+
+        (places.length?'<span class="city-meta">'+escapeHTML(places.join(' · '))+'</span>':'')+
+        (songs.length?'<span class="event-song">♥ '+escapeHTML(songs.join(' · '))+'</span>':'')+'</span><span class="city-badges"><span class="pill">'+
+        (next?'Upcoming':'Done')+'</span>'+badges.map(badge=>'<span class="pill special">'+badge+'</span>').join('')+'</span></button>';
+    }).join('')+'</div></section>').join('')||'<p class="muted">No events match these filters.</p>';
 }
+$('show-filters').addEventListener('click',event=>{
+  const button=event.target.closest('[data-status]');
+  if(!button) return;
+  tourStatus=button.dataset.status;
+  $('show-filters').querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  renderTour();
+});
 
 function status(song){
   const id = key(song);
@@ -178,7 +203,7 @@ document.addEventListener('click',event=>{
     }
   }
 });
-for(const id of ['tour-search','region','kind','show-status']) $(id).addEventListener('input',renderTour);
+for(const id of ['tour-search','region','kind']) $(id).addEventListener('input',renderTour);
 for(const id of ['song-search','song-filter']) $(id).addEventListener('input',renderSongs);
 function navigate(){
   const songs=location.hash==='#songs';
@@ -209,6 +234,5 @@ $('ranking').innerHTML=[...rankedGroups].map(([frequency,songs])=>{
 }).join('');
 $('stats').innerHTML=[[concertEvents.length,'Played concerts'],[new Set(concertEvents.map(cityName)).size,'Visited concert cities'],[chart.length,'Unique surprise songs']]
   .map(([value,label])=>'<div><strong>'+value+'</strong><span>'+label+'</span></div>').join('');
-renderTour();
 renderSongs();
 navigate();

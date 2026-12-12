@@ -34,11 +34,11 @@
 <div class="heading"><div><p class="tag">SHOW DATES & SETLISTS</p><h2 id="tour-title">Tour dates</h2></div></div>
 <div class="controls">
 <label>Search<input id="tour-search" type="search" placeholder="City, venue or song"></label>
-<label>Status<select id="show-status"><option value="">All shows</option><option value="played">Played</option><option value="upcoming">Upcoming</option></select></label>
+
 <label>Region<select id="region"><option value="">All regions</option><option>Europe</option><option>North America</option><option>Latin America</option><option>Oceania</option><option>Asia</option></select></label>
 <label>Event type<select id="kind"><option value="">All event types</option><option>Concert</option><option>Festival</option><option>Afterparty</option></select></label>
 </div>
-<p id="tour-count" class="muted" aria-live="polite"></p><div id="events"></div>
+<div class="show-filters" id="show-filters" role="group" aria-label="Show dates"><button type="button" data-status="all" aria-pressed="true">All</button><button type="button" data-status="past" aria-pressed="false">Past</button><button type="button" data-status="upcoming" aria-pressed="false">Upcoming</button></div><p id="tour-count" class="muted" aria-live="polite"></p><div id="events"></div>
 </section>
 <section id="songs-panel" hidden aria-labelledby="songs-title">
 <div class="heading"><div><p class="tag">SONG ARCHIVE</p><h2 id="songs-title">Surprise songs</h2></div></div>
@@ -52,13 +52,13 @@
 <div class="heading"><div><p class="tag">YOUR TOUR MEMORIES</p><h2 id="passport-title">5SOS Passport</h2></div></div>
 <div class="passport-layout">
 <section class="window"><div class="titlebar">PASSPORT.EXE <span aria-hidden="true">★</span></div>
-<div id="passport-book"></div><p class="stamp-help muted">Drag a star to move it, or focus it and use the arrow keys.</p>
+<div id="passport-book"></div><p id="stamp-help" class="stamp-help muted" hidden>Select a stamp to delete it. Drag it or use the arrow keys to move it.</p>
 <div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div>
 </section>
 <div class="passport-tools">
-<section class="window"><div class="titlebar">ADD A STAMP <span aria-hidden="true">✦</span></div><div class="padded"><label for="stamp-date">Choose a show you attended</label><select id="stamp-date"></select><button id="stamp-add" type="button" class="primary">Stamp my passport</button></div></section>
-<section class="window"><div class="titlebar">SAVE & RESTORE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Save page as image</button><button id="passport-print" type="button">Print / save as PDF</button>
-<label for="passport-code">Passport code</label><input id="passport-code" readonly><button id="passport-copy" type="button">Copy code</button>
+<section class="window"><div class="titlebar">ADD A STAMP <span aria-hidden="true">✦</span></div><div class="padded"><button id="passport-edit" type="button" class="primary">Edit passport</button><div id="stamp-editor" hidden><label for="stamp-date">Choose a concert city and date</label><select id="stamp-date"></select><button id="stamp-add" type="button">Add stamp</button><button id="stamp-delete" type="button" disabled>Delete selected stamp</button></div></div></section>
+<section class="window"><div class="titlebar">SAVE & RESTORE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Download PNG</button><button id="passport-print" type="button">Download PDF</button>
+<label for="passport-id">Passport ID</label><input id="passport-id" readonly><label for="passport-code">Backup code</label><input id="passport-code" readonly><button id="passport-copy" type="button">Copy code</button>
 <label for="passport-import">Restore from a code</label><input id="passport-import" placeholder="Paste your passport code"><button id="passport-restore" type="button">Restore stamps</button><p class="muted">Stamps are saved in this browser. Keep your code to restore them on another device.</p><p id="passport-note" aria-live="polite"></p>
 </div></section>
 </div></div>

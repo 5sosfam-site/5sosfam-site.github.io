@@ -11,11 +11,11 @@ function showSummary(element, label, show) {
     fullDate(show.date) + ' · ' + escapeHTML(show.festival || show.venue) + '</span>' +
     (show.surprise.length ? '<span>Surprise song · ' + escapeHTML(show.surprise.join(' + ')) + '</span>' : '');
 }
+const activeShow=()=>futureShows.find(item=>!isPast(item));
 function renderNextStop(){
   const next=$('next-show');
-  const now=new Date();
-  const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-  const show=futureShows.find(item=>Date.parse(item.end||item.date)>=today);
+  const today=localDay();
+  const show=activeShow();
   if(!show){next.innerHTML='<div class="ticket-body"><small>NEXT STOP</small><strong>No upcoming shows</strong></div>';return;}
   const days=Math.max(0,Math.round((Date.parse(show.date)-today)/86400000));
   next.innerHTML='<div class="ticket-body"><small>✈ &nbsp; NEXT STOP</small><strong>'+escapeHTML(show.city)+'</strong><span>'+
@@ -23,8 +23,6 @@ function renderNextStop(){
     '</span></div><div class="ticket-stub"><strong>'+(days||'Today')+'</strong><span>'+
     (days===1?'day to go':days>1?'days to go':'show day')+'</span></div>';
 }
-renderNextStop();
-window.setInterval(renderNextStop,60000);
 showSummary($('last-show'),'LAST SHOW',pastShows.at(-1));
 
 const map = $('world-map');
@@ -93,16 +91,42 @@ const mapDots=[...new Set([...playedCities,...upcomingCities])].map(city=>{
   return (upcomingCities.has(city)?'<circle class="map-dot-upcoming" cx="'+x+'" cy="'+y+'" r="'+(played?3.4:2.2)+'"/>':'')+
     (played?'<circle class="map-dot-played" cx="'+x+'" cy="'+y+'" r="1.7"/>':'');
 }).join('');
+let currentMap='world';
 function renderMap(region){
+  currentMap=region;
   map.setAttribute('viewBox',mapViews[region].join(' '));
   map.setAttribute('data-region',region);
   const labels=countryGroups.filter(([,area])=>area===region).map(([name,,lat,lon])=>{
     const [x,y]=project([lat,lon]);
     return '<text class="map-label" x="'+x+'" y="'+y+'">'+escapeHTML(name)+'</text>';
   });
-  map.innerHTML=mapBackground+mapDots+labels.join('');
+  const active=activeShow();
+  let marker='';
+  if(active){
+    const [x,y]=coordinates(active);
+    const [left,top,width,height]=mapViews[region];
+    if(x>=left&&x<=left+width&&y>=top&&y<=top+height){
+      const nearRight=x>left+width*.74;
+      const font=region==='world'?12:region==='europe'?3.8:7;
+      marker='<circle class="map-current" cx="'+x+'" cy="'+y+'" r="'+font*.52+'"/>'+
+        '<text class="map-city-label" x="'+(x+(nearRight?-1:1)*font*.7)+'" y="'+Math.max(top+font,y-font*.42)+
+        '" font-size="'+font+'" text-anchor="'+(nearRight?'end':'start')+'">'+escapeHTML(cityName(active))+'</text>';
+    }
+  }
+  map.innerHTML=mapBackground+mapDots+labels.join('')+marker;
 }
-renderMap('world');
+renderMap(currentMap);
+renderTour();
+renderNextStop();
+let lastCalendarDay=localDay();
+window.setInterval(()=>{
+  if(lastCalendarDay===localDay()) return;
+  lastCalendarDay=localDay();
+  renderNextStop();
+  renderMap(currentMap);
+  renderTour();
+  renderStampOptions();
+},60000);
 $('map-controls').addEventListener('click',event=>{
   const button=event.target.closest('[data-map]');
   if(!button) return;
@@ -112,13 +136,16 @@ $('map-controls').addEventListener('click',event=>{
 
 
 const stampKey = event => event.date + '|' + event.city;
-const stampable = new Map(pastShows.map(event=>[stampKey(event),event]));
+const stampable = new Map(allShows.map(event=>[stampKey(event),event]));
 const passportStorage='eas-passport-v1';
 const passportPrefix='5SOS-';
 const stampsPerPage=4;
 let chosenStamps=[];
 let stampPositions=Object.create(null);
 let passportPage=0;
+let editingPassport=false;
+let selectedStamp=null;
+let passportId;
 function validStamps(values) {
   if(!Array.isArray(values) || values.some(value=>typeof value!=='string'||!stampable.has(value))) {
     throw new Error('Invalid show stamp');
@@ -132,14 +159,20 @@ function readPassport(value){
     const point=value?.positions?.[id];
     if(Array.isArray(point)&&point.length===2&&point.every(n=>Number.isFinite(n)&&n>=0&&n<=1)) positions[id]=point;
   }
-  return {stamps,positions};
+  return {stamps,positions,id:/^[A-Z0-9]{6}$/.test(value?.id||'')?value.id:null};
 }
 try {
   const saved=readPassport(JSON.parse(localStorage.getItem(passportStorage)||'[]'));
   chosenStamps=saved.stamps;
   stampPositions=saved.positions;
+  passportId=saved.id;
 }catch { chosenStamps=[]; }
-const passportState=()=>({stamps:chosenStamps,positions:stampPositions});
+const idAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+if(!passportId) passportId=Array.from(crypto.getRandomValues(new Uint8Array(6)),byte=>idAlphabet[byte%idAlphabet.length]).join('');
+const idText=()=> '5SOSFam - '+passportId;
+const passportState=()=>({stamps:chosenStamps,positions:stampPositions,id:passportId});
+try{localStorage.setItem(passportStorage,JSON.stringify(passportState()));}catch{}
+if(chosenStamps.length) passportPage=1;
 const stampColors=['#ff84b4','#e6fa7b','#7edee4','#ffac72','#c3a5ff','#f8d887','#9ce5b0','#f3a4df'];
 function stampColor(show){
   const country=countryFor(cityName(show));
@@ -148,8 +181,14 @@ function stampColor(show){
   return stampColors[(hash>>>0)%stampColors.length];
 }
 const stampPosition=(id,index)=>stampPositions[id]||[index%2,Math.floor(index/2)];
-$('stamp-date').innerHTML=pastShows.map(show=>'<option value="'+escapeHTML(stampKey(show))+'">'+
-  escapeHTML(fullDate(show.date)+' · '+show.city)+'</option>').join('');
+function renderStampOptions(){
+  const picker=$('stamp-date');
+  const selected=picker.value;
+  picker.innerHTML=allShows.filter(isPast).map(show=>'<option value="'+escapeHTML(stampKey(show))+'">'+
+    escapeHTML(cityName(show)+' · '+fullDate(show.date))+'</option>').join('');
+  if(stampable.has(selected)&&isPast(stampable.get(selected))) picker.value=selected;
+}
+renderStampOptions();
 function makeCode(){
   const bytes=new TextEncoder().encode(JSON.stringify(passportState()));
   return passportPrefix+btoa(Array.from(bytes,byte=>String.fromCharCode(byte)).join(''));
@@ -163,50 +202,70 @@ function passportSheet(page,editable){
       const id=stampKey(show);
       const [x,y]=stampPosition(id,index);
       const name=escapeHTML(cityName(show));
-      return '<div class="star-stamp" style="left:'+x*100+'%;top:'+y*100+'%;--stamp-color:'+stampColor(show)+'" '+
+      return '<div class="star-stamp'+(id===selectedStamp&&editable?' selected-stamp':'')+'" style="left:'+x*100+'%;top:'+y*100+'%;--stamp-color:'+stampColor(show)+'" '+
         (editable?'data-stamp="'+escapeHTML(id)+'" tabindex="0" aria-label="Move '+name+' stamp"':'')+
         '><div class="star-face"><strong>'+name+'</strong><small>5SOS World Tour</small></div>'+
-        (editable?'<button type="button" aria-label="Remove '+name+' stamp" data-remove-stamp="'+escapeHTML(id)+'">×</button>':'')+'</div>';
+        '</div>';
     }).join('')+'</div></div>':'<p>Your concert stamps will appear here.</p>')+'</div>';
 }
 function updatePassport(){
   passportPage=Math.max(0,Math.min(passportPage,passportPages()));
   $('passport-book').innerHTML=passportPage===0?
-    '<div class="book-cover"><b aria-hidden="true">★</b><h3>5SOS PASSPORT</h3><p>EVERYONE’S A STAR! WORLD TOUR</p></div>':
-    passportSheet(passportPage,true);
+    '<div class="book-cover"><b aria-hidden="true">★</b><h3>5SOS PASSPORT</h3><p>EVERYONE’S A STAR! WORLD TOUR<br>'+idText()+'</p></div>':
+    passportSheet(passportPage,editingPassport);
+  $('passport-id').value=idText();
+  $('passport-edit').textContent=editingPassport?'Done':'Edit passport';
+  $('stamp-editor').hidden=!editingPassport;
+  $('stamp-help').hidden=!editingPassport;
+  $('stamp-delete').disabled=!selectedStamp||!editingPassport;
   $('page-prev').disabled=passportPage===0;
   $('page-next').disabled=passportPage===passportPages();
   $('page-next').textContent=passportPage===0?'Open passport':'Next';
   $('page-label').textContent=passportPage===0?chosenStamps.length+' stamps':passportPage+' / '+passportPages();
   $('passport-code').value=makeCode();
 }
+$('passport-edit').addEventListener('click',()=>{
+  editingPassport=!editingPassport;
+  selectedStamp=null;
+  if(editingPassport&&passportPage===0) passportPage=1;
+  updatePassport();
+});
 function savePassport(message){
   try { localStorage.setItem(passportStorage,JSON.stringify(passportState())); }
   catch { message+=' Browser storage is unavailable. Copy your passport code to keep your stamps.'; }
   $('passport-note').textContent=message;
   updatePassport();
 }
-$('page-prev').addEventListener('click',()=>{passportPage--;updatePassport();});
-$('page-next').addEventListener('click',()=>{passportPage++;updatePassport();});
+$('page-prev').addEventListener('click',()=>{passportPage--;selectedStamp=null;updatePassport();});
+$('page-next').addEventListener('click',()=>{passportPage++;selectedStamp=null;updatePassport();});
 $('stamp-add').addEventListener('click',()=>{
   const id=$('stamp-date').value;
-  if(!stampable.has(id)) return;
+  if(!editingPassport||!stampable.has(id)||!isPast(stampable.get(id))) return;
   if(chosenStamps.includes(id)){
     $('passport-note').textContent='This show already has a stamp.';
     return;
   }
   chosenStamps=validStamps([...chosenStamps,id]);
   passportPage=Math.floor(chosenStamps.indexOf(id)/stampsPerPage)+1;
+  selectedStamp=id;
   savePassport('Stamp added.');
 });
-$('passport-book').addEventListener('click',event=>{
-  const id=event.target.closest('[data-remove-stamp]')?.dataset.removeStamp;
-  if(!id) return;
-  chosenStamps=chosenStamps.filter(stamp=>stamp!==id);
-  delete stampPositions[id];
+$('stamp-delete').addEventListener('click',()=>{
+  if(!editingPassport||!selectedStamp) return;
+  chosenStamps=chosenStamps.filter(stamp=>stamp!==selectedStamp);
+  delete stampPositions[selectedStamp];
+  selectedStamp=null;
   savePassport('Stamp removed.');
 });
 const passportBook=$('passport-book');
+function selectStamp(stamp){
+  selectedStamp=stamp.dataset.stamp;
+  passportBook.querySelectorAll('[data-stamp]').forEach(item=>item.classList.toggle('selected-stamp',item===stamp));
+  $('stamp-delete').disabled=false;
+}
+passportBook.addEventListener('focusin',event=>{
+  if(editingPassport&&event.target.dataset.stamp) selectStamp(event.target);
+});
 const clampStamp=value=>Math.max(0,Math.min(1,value));
 let dragStamp=null;
 function placeStamp(stamp,x,y){
@@ -222,11 +281,12 @@ function commitStampPosition(){
 }
 passportBook.addEventListener('pointerdown',event=>{
   const stamp=event.target.closest('[data-stamp]');
-  if(!stamp||event.target.closest('button')||event.button!==0||dragStamp) return;
+  if(!editingPassport||!stamp||event.target.closest('button')||event.button!==0||dragStamp) return;
   const field=stamp.parentElement.getBoundingClientRect();
   if(!field.width||!field.height) return;
   const rect=stamp.getBoundingClientRect();
   dragStamp={stamp,field,pointer:event.pointerId,dx:event.clientX-(rect.left+rect.width/2),dy:event.clientY-(rect.top+rect.height/2)};
+  selectStamp(stamp);
   stamp.focus({preventScroll:true});
   stamp.setPointerCapture(event.pointerId);
 });
@@ -245,7 +305,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
 passportBook.addEventListener('keydown',event=>{
   const shift={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[event.key];
   const stamp=event.target;
-  if(!shift||!stamp.dataset.stamp) return;
+  if(!editingPassport||!shift||!stamp.dataset.stamp) return;
   event.preventDefault();
   placeStamp(stamp,parseFloat(stamp.style.left)/100+shift[0],parseFloat(stamp.style.top)/100+shift[1]);
   commitStampPosition();
@@ -262,48 +322,108 @@ $('passport-restore').addEventListener('click',()=>{
     const imported=readPassport(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
     chosenStamps=validStamps([...chosenStamps,...imported.stamps]);
     Object.assign(stampPositions,imported.positions);
+    if(imported.id) passportId=imported.id;
+    selectedStamp=null;
     passportPage=1;
     savePassport('Passport stamps restored.');
   }catch{$('passport-note').textContent='That passport code could not be restored.';}
 });
-$('passport-print').addEventListener('click',()=>{
-  const printout=document.createElement('div');
-  printout.id='print-passport';
-  printout.hidden=true;
-  printout.innerHTML='<h1>5SOS Passport</h1>'+Array.from({length:passportPages()},(_,i)=>passportSheet(i+1,false)).join('');
-  document.body.append(printout);
-  try { window.print(); }
-  finally { printout.remove(); }
-});
-$('passport-png').addEventListener('click',()=>{
+function drawPassportPage(page){
   const canvas=document.createElement('canvas');
   canvas.width=1200;
-  canvas.height=760;
+  canvas.height=720;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#30223e';ctx.fillRect(0,0,1200,760);
-  ctx.textAlign='center';ctx.fillStyle='#e6fa7b';ctx.font='bold 68px sans-serif';ctx.fillText('★ 5SOS PASSPORT ★',600,108);
-  ctx.fillStyle='#faf7ee';ctx.font='30px sans-serif';ctx.fillText(passportPage?'TOUR STAMPS · PAGE '+passportPage:'EVERYONE’S A STAR! WORLD TOUR',600,160);
-  if(passportPage) pageStamps(passportPage).forEach((show,index)=>{
-    const [px,py]=stampPosition(stampKey(show),index);
-    const x=235+730*px,y=320+295*py;
-    ctx.beginPath();
-    for(let i=0;i<10;i++){
-      const angle=-Math.PI/2+i*Math.PI/5;
-      const radius=i%2?70:132;
-      ctx.lineTo(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius);
-    }
-    ctx.closePath();
-    ctx.fillStyle=stampColor(show);ctx.fill();
-    ctx.fillStyle='#251b2b';ctx.font='bold 22px sans-serif';ctx.fillText(cityName(show),x,y+5,130);
-    ctx.font='16px sans-serif';ctx.fillText('5SOS World Tour',x,y+29,125);
-
-  });
+  ctx.fillStyle=page?'#faf0d9':'#30223e';ctx.fillRect(0,0,1200,720);
+  ctx.textAlign='center';
+  ctx.fillStyle=page?'#30223e':'#e6fa7b';ctx.font='bold 58px sans-serif';
+  ctx.fillText(page?'TOUR STAMPS · '+page:'★ 5SOS PASSPORT ★',600,105);
+  ctx.fillStyle=page?'#49354c':'#faf7ee';ctx.font='26px sans-serif';
+  ctx.fillText(idText(),600,153);
+  if(!page){
+    ctx.fillStyle='#e6fa7b';ctx.font='bold 210px sans-serif';ctx.fillText('★',600,423);
+    ctx.font='bold 36px sans-serif';ctx.fillText('EVERYONE’S A STAR! WORLD TOUR',600,565);
+  }else{
+    pageStamps(page).forEach((show,index)=>{
+      const [px,py]=stampPosition(stampKey(show),index);
+      const x=180+840*px,y=285+300*py;
+      ctx.beginPath();
+      for(let i=0;i<10;i++){
+        const angle=-Math.PI/2+i*Math.PI/5;
+        const radius=i%2?68:116;
+        ctx.lineTo(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius);
+      }
+      ctx.closePath();
+      ctx.fillStyle=stampColor(show);ctx.fill();
+      ctx.fillStyle='#251b2b';ctx.font='bold 21px sans-serif';ctx.fillText(cityName(show),x,y+5,128);
+      ctx.font='16px sans-serif';ctx.fillText('5SOS World Tour',x,y+27,125);
+    });
+  }
+  return canvas;
+}
+function exportPages(){
+  return chosenStamps.length ? Array.from({length:passportPages()},(_,index)=>index+1) : [0];
+}
+function downloadPassport(blob,extension){
+  const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
-  link.download='5SOS-Passport-'+(passportPage||'cover')+'.png';
-  link.href=canvas.toDataURL('image/png');
+  link.download='5SOSFam-'+passportId+'.'+extension;
+  link.href=url;
   link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+$('passport-png').addEventListener('click',()=>{
+  const pages=exportPages();
+  const sheet=document.createElement('canvas');
+  sheet.width=1200;
+  sheet.height=720*pages.length;
+  const context=sheet.getContext('2d');
+  pages.forEach((page,index)=>context.drawImage(drawPassportPage(page),0,index*720));
+  sheet.toBlob(blob=>{
+    if(blob) downloadPassport(blob,'png');
+    else $('passport-note').textContent='Could not export the image in this browser.';
+  },'image/png');
+});
+function makePassportPDF(canvases){
+  // Use one JPEG image per PDF page to preserve the same stamp positions as the PNG.
+  const encoder=new TextEncoder();
+  const parts=[];
+  const offsets=[0];
+  let size=0;
+  const write=value=>{
+    const bytes=typeof value==='string'?encoder.encode(value):value;
+    parts.push(bytes);
+    size+=bytes.length;
+  };
+  const object=(id,...contents)=>{
+    offsets[id]=size;
+    write(id+' 0 obj\n');
+    contents.forEach(write);
+    write('\nendobj\n');
+  };
+  write('%PDF-1.4\n');
+  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  object(2,'<< /Type /Pages /Count '+canvases.length+' /Kids ['+canvases.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');
+  canvases.forEach((canvas,index)=>{
+    const page=3+3*index;
+    const jpeg=Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.9).split(',')[1]),char=>char.charCodeAt(0));
+    const drawing='q 600 0 0 360 0 0 cm /Image Do Q\n';
+    object(page,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 360] /Resources << /XObject << /Image '+(page+1)+' 0 R >> >> /Contents '+(page+2)+' 0 R >>');
+    object(page+1,'<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n',jpeg,'\nendstream');
+    object(page+2,'<< /Length '+drawing.length+' >>\nstream\n'+drawing+'endstream');
+  });
+  const xref=size;
+  write('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+  offsets.slice(1).forEach(offset=>write(String(offset).padStart(10,'0')+' 00000 n \n'));
+  write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+$('passport-print').addEventListener('click',()=>{
+  try{downloadPassport(makePassportPDF(exportPages().map(drawPassportPage)),'pdf');}
+  catch{$('passport-note').textContent='Could not export the PDF in this browser.';}
 });
 updatePassport();
+
 
 const stars=['#ff6da9','#e6fa7b','#7edee4','#ff965c'];
 const effects=window.matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)');
