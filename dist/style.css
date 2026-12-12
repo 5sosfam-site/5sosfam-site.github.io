@@ -106,6 +106,9 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
 .stamp-paper .stamp-field{z-index:1}
 
 .map-surface{position:relative}
+#world-map{touch-action:none;user-select:none}
+#world-map.map-can-pan{cursor:grab}
+#world-map.map-dragging{cursor:grabbing}
 .map-zoom{position:absolute;top:.4rem;right:.4rem;display:grid;gap:.35rem;z-index:1}
 .map-zoom button{
   width:44px;height:44px;background:#262130;border:1px solid #695872;
@@ -148,13 +151,36 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   width:min(100%,416px);padding:1rem clamp(1rem,4vw,2.2rem) 1.3rem;
   perspective:950px;
 }
-.ticket-card{position:relative;isolation:isolate;transform-origin:center;filter:drop-shadow(4px 5px #100e16)}
+.ticket-card{position:relative;transform-origin:center;perspective:800px;aspect-ratio:680/1090}
+.ticket-turn{
+  position:absolute;inset:0;transform-style:preserve-3d;touch-action:pan-y;
+  transform:rotateX(var(--ticket-pitch,0deg)) rotateY(var(--ticket-yaw,0deg));
+  transition:transform .48s cubic-bezier(.2,.72,.32,1);cursor:grab;user-select:none;
+}
+.ticket-dragging .ticket-turn{transition:none;cursor:grabbing}
+.ticket-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ticket-back{
+  transform:rotateY(180deg);border-radius:7%;border:2px solid #f9b5e0;
+  display:grid;justify-items:center;align-content:center;gap:3%;padding:10% 5%;
+  background:radial-gradient(ellipse at 5% 5%,#a63165,transparent 47%),
+    radial-gradient(ellipse at 100% 92%,#346078,transparent 55%),#201226;
+  box-shadow:inset 0 0 0 5px #29152e,inset 0 0 55px #ec549a4b;
+}
+.ticket-back-band,.ticket-back-tour{
+  font:900 clamp(.78rem,3vw,1.3rem)/1.2 ui-monospace,monospace;letter-spacing:.15em;color:#ffb0d2;
+}
+.ticket-back-tour{color:#9ce9f5}
+.ticket-back-type{
+  width:94%;display:block;overflow:visible;
+  font:900 178px/1 Impact,"Arial Black",system-ui,sans-serif;
+  filter:drop-shadow(0 0 7px #ff57b4) drop-shadow(0 0 16px #ff439e90);
+}
 .ticket-card #ticket-image{display:block;position:relative;width:100%;height:auto;filter:none}
 .ticket-foil{
   position:absolute;inset:2.19% 3.5% auto;height:52.5%;overflow:hidden;
-  background:radial-gradient(ellipse at 15% 75%,#e6eaf980 0,transparent 52%),
-    radial-gradient(ellipse at 79% 25%,#f2e0fa65 0,transparent 48%),
-    linear-gradient(123deg,#8993a4 5%,#c7cfdd 20%,#fff 28%,#eef2fb 34%,#909bac 43%,#c1c9d7 48%,#fcfdff 58%,#d4dbe8 65%,#8993a3 76%,#f3f5fb 88%,#9da6b5 99%);
+  background:radial-gradient(ellipse at 15% 75%,#ff81a7 0,transparent 56%),
+    radial-gradient(ellipse at 79% 25%,#a4f4ff 0,transparent 50%),
+    linear-gradient(123deg,#ffb3c5 5%,#fff1df 23%,#c493e7 40%,#a4e2fb 58%,#f48ab7 79%,#ffe4de 94%);
   background-size:170% 150%,180% 160%,235% 215%;
 }
 .ticket-foil::after{
@@ -162,7 +188,7 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   background:repeating-linear-gradient(128deg,#fff2 0 1px,transparent 1px 5px),
     linear-gradient(126deg,transparent 36%,#fff9 47%,#fff2 50%,transparent 59%);
 }
-.ticket-actions #ticket-motion{grid-column:1/-1;font-size:.85rem;justify-self:center}
+.ticket-actions #ticket-motion,.ticket-actions #ticket-flip{font-size:.85rem}
 @keyframes ticket-float{
   0%,100%{transform:translateY(3px) rotate(-3deg) rotateY(-8deg)}
   50%{transform:translateY(-7px) rotate(3deg) rotateY(8deg)}
@@ -181,7 +207,16 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   .ticket-foil::after{animation:ticket-light-flow 8s ease-in-out infinite}
   .motion-paused .ticket-card,.motion-paused .ticket-foil,.motion-paused .ticket-foil::after{animation-play-state:paused}
 }
-@media(prefers-reduced-motion:reduce){#ticket-motion{display:none}}
+body{isolation:isolate}
+.site-backdrop{
+  position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
+  object-fit:cover;object-position:center 62%;opacity:.25;
+}
+#backdrop-motion{color:var(--sub);background:#211b2a;border:1px solid #65536d;border-radius:7px;padding:.4rem .7rem}
+@media(prefers-reduced-motion:reduce){
+  #ticket-motion,.site-backdrop{display:none}
+  .ticket-turn{transition:none}
+}
 @media(max-width:740px){
   .era-hero .intro{grid-template-columns:minmax(0,1fr);gap:1.15rem;padding-block:1.55rem 1.8rem}
   .era-hero .hero-copy{width:min(100%,510px);justify-self:center}

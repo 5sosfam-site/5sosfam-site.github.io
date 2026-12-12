@@ -9,6 +9,7 @@
 <script defer src="data.js"></script><script defer src="catalog.js"></script><script defer src="app.js"></script><script defer src="tracker.js"></script><script defer src="chrome-star.js"></script><script defer src="your-star.js"></script>
 </head>
 <body>
+<video class="site-backdrop" id="site-backdrop" src="starflight.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
 <header class="top"><div class="wrap bar"><a class="wordmark" href="#tour">5SOS<span>★</span></a><span class="edition">2026–27 WORLD TOUR ARCHIVE</span><a class="spotify-top" href="https://open.spotify.com/artist/5Rl15oVamLq7FbSb0NNBNy" target="_blank" rel="noopener">♫ <span>5SOS on Spotify</span></a></div></header>
 <section class="window hero era-hero" aria-labelledby="hero-title">
 <div class="titlebar"><span>WORLD_TOUR_TRACKER.EXE</span><span aria-hidden="true">✦ ★ ✧</span></div>
@@ -91,9 +92,21 @@
 <section class="ticket-output" aria-label="Souvenir Ticket Preview">
 <p id="ticket-hint" class="ticket-placeholder muted">Your Souvenir Ticket Will Appear Here</p>
 <div id="ticket-preview" class="ticket-preview" hidden><div class="ticket-card">
-  <div class="ticket-foil" aria-hidden="true"></div><img id="ticket-image" alt="">
+  <div class="ticket-turn">
+    <div class="ticket-face ticket-front"><div class="ticket-foil" aria-hidden="true"></div><img id="ticket-image" draggable="false" alt=""></div>
+    <div class="ticket-face ticket-back" role="img" aria-label="5SOS Everyone’s a Star! World Tour" aria-hidden="true">
+      <span class="ticket-back-band" aria-hidden="true">5SOS</span>
+      <svg class="ticket-back-type" viewBox="0 0 570 314" aria-hidden="true">
+        <g filter="url(#tour-type-ripple)" fill="url(#tour-type-stripes)">
+          <text x="20" y="134" textLength="530" lengthAdjust="spacingAndGlyphs">EVERYONE’S</text>
+          <text x="64" y="287" textLength="442" lengthAdjust="spacingAndGlyphs">A STAR!</text>
+        </g>
+      </svg>
+      <span class="ticket-back-tour" aria-hidden="true">WORLD TOUR</span>
+    </div>
+  </div>
 </div></div>
-<div id="ticket-actions" class="ticket-actions" hidden><a id="ticket-save" class="primary" download>Save Ticket</a><button id="ticket-print" type="button">Print</button><button id="ticket-motion" type="button">Pause Animation</button></div>
+<div id="ticket-actions" class="ticket-actions" hidden><a id="ticket-save" class="primary" download>Save Ticket</a><button id="ticket-print" type="button">Print</button><button id="ticket-flip" type="button">Show Back</button><button id="ticket-motion" type="button">Pause Animation</button></div>
 </section></div>
 </section>
 <section id="passport-panel" hidden aria-labelledby="passport-title">
@@ -155,7 +168,7 @@
   </div>
 </section>
 </main>
-<footer class="wrap footer"><p>Unofficial 5SOS fan archive · 2026–27</p><p><a href="https://5sos.com/tour">Official tour</a> · <a href="https://www.jambase.com/band/5-seconds-of-summer">Upcoming dates</a> · <a href="https://www.naturalearthdata.com/">Natural Earth map data</a></p></footer>
+<footer class="wrap footer"><p>Unofficial 5SOS fan archive · 2026–27</p><p><a href="https://5sos.com/tour">Official tour</a> · <a href="https://www.jambase.com/band/5-seconds-of-summer">Upcoming dates</a> · <a href="https://www.naturalearthdata.com/">Natural Earth map data</a></p><button id="backdrop-motion" type="button" hidden>Pause Background</button></footer>
 <dialog id="details" aria-labelledby="detail-title"><form class="message-bar" method="dialog"><span id="message-label">SHOW_DETAILS</span><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog>
 </body>
 </html>

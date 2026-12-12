@@ -99,22 +99,25 @@ const zoomIn=$('map-zoom-in');
 const zoomOut=$('map-zoom-out');
 function applyMapView(){
   map.setAttribute('viewBox',mapView.join(' '));
+  map.classList.toggle('map-can-pan',mapScale>1);
   zoomIn.disabled=mapScale===mapMaxScale;
   zoomOut.disabled=mapScale===1;
 }
-function zoomMap(factor,anchor){
+function zoomMap(factor,anchor,destination=anchor){
   const scale=Math.min(mapMaxScale,Math.max(1,mapScale*factor));
-  if(Math.abs(scale-mapScale)<.00001) return false;
   const [baseX,baseY,baseWidth,baseHeight]=mapViews[currentMap];
   const [x,y,width,height]=mapView;
   const newWidth=baseWidth/scale;
   const newHeight=baseHeight/scale;
   const [ax,ay]=anchor||[x+width/2,y+height/2];
-  mapView=[
-    Math.max(baseX,Math.min(baseX+baseWidth-newWidth,ax-(ax-x)*newWidth/width)),
-    Math.max(baseY,Math.min(baseY+baseHeight-newHeight,ay-(ay-y)*newHeight/height)),
+  const [dx,dy]=destination||[ax,ay];
+  const nextView=[
+    Math.max(baseX,Math.min(baseX+baseWidth-newWidth,ax-(dx-x)*newWidth/width)),
+    Math.max(baseY,Math.min(baseY+baseHeight-newHeight,ay-(dy-y)*newHeight/height)),
     newWidth,newHeight
   ];
+  if(nextView.every((value,index)=>Math.abs(value-mapView[index])<.00001)) return false;
+  mapView=nextView;
   mapScale=scale;
   applyMapView();
   return true;
@@ -164,21 +167,54 @@ $('map-controls').addEventListener('click',event=>{
 });
 zoomIn.addEventListener('click',()=>zoomMap(1.35));
 zoomOut.addEventListener('click',()=>zoomMap(1/1.35));
+function mapPoint(x,y){
+  const matrix=map.getScreenCTM();
+  if(!matrix) return null;
+  const point=map.createSVGPoint();
+  point.x=x;
+  point.y=y;
+  const location=point.matrixTransform(matrix.inverse());
+  return [location.x,location.y];
+}
 map.addEventListener('wheel',event=>{
   if(event.ctrlKey||event.metaKey||!event.deltaY) return;
-  const matrix=map.getScreenCTM();
-  if(!matrix) return;
-  const point=map.createSVGPoint();
-  point.x=event.clientX;
-  point.y=event.clientY;
-  const location=point.matrixTransform(matrix.inverse());
+  const point=mapPoint(event.clientX,event.clientY);
+  if(!point) return;
   const [x,y,width,height]=mapView;
-  const anchor=location.x>=x&&location.x<=x+width&&location.y>=y&&location.y<=y+height?
-    [location.x,location.y]:null;
+  const anchor=point[0]>=x&&point[0]<=x+width&&point[1]>=y&&point[1]<=y+height?point:null;
   const unit=event.deltaMode===1?16:event.deltaMode===2?map.clientHeight:1;
   const delta=Math.max(-240,Math.min(240,event.deltaY*unit));
   if(zoomMap(Math.exp(-delta*.0024),anchor)) event.preventDefault();
 },{passive:false});
+const mapPointers=new Map();
+function mapGesture(){
+  const [first,second]=mapPointers.values();
+  if(!second) return {center:first,span:1};
+  return {
+    center:[(first[0]+second[0])/2,(first[1]+second[1])/2],
+    span:Math.max(8,Math.hypot(first[0]-second[0],first[1]-second[1]))
+  };
+}
+map.addEventListener('pointerdown',event=>{
+  if(event.button!==0||mapPointers.size===2||(event.pointerType==='mouse'&&mapScale===1)) return;
+  mapPointers.set(event.pointerId,[event.clientX,event.clientY]);
+  map.setPointerCapture(event.pointerId);
+  map.classList.add('map-dragging');
+});
+map.addEventListener('pointermove',event=>{
+  if(!mapPointers.has(event.pointerId)) return;
+  const before=mapGesture();
+  mapPointers.set(event.pointerId,[event.clientX,event.clientY]);
+  const after=mapGesture();
+  const anchor=mapPoint(...before.center);
+  const destination=mapPoint(...after.center);
+  if(anchor&&destination) zoomMap(after.span/before.span,anchor,destination);
+});
+function releaseMapPointer(event){
+  mapPointers.delete(event.pointerId);
+  if(!mapPointers.size) map.classList.remove('map-dragging');
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture']) map.addEventListener(type,releaseMapPointer);
 
 
 const stampKey = event => event.date + '|' + event.city;
@@ -621,6 +657,42 @@ function renderTicketDates(){
 }
 const ticketPreview=$('ticket-preview');
 const ticketMotion=$('ticket-motion');
+const ticketTurn=ticketPreview.querySelector('.ticket-turn');
+const ticketFront=ticketPreview.querySelector('.ticket-front');
+const ticketBack=ticketPreview.querySelector('.ticket-back');
+const ticketFlip=$('ticket-flip');
+let ticketYaw=0;
+let ticketDrag;
+function setTicketAngle(yaw,pitch=0){
+  ticketYaw=yaw;
+  ticketTurn.style.setProperty('--ticket-yaw',yaw+'deg');
+  ticketTurn.style.setProperty('--ticket-pitch',pitch+'deg');
+  const backVisible=Math.cos(yaw*Math.PI/180)<0;
+  ticketFront.setAttribute('aria-hidden',String(backVisible));
+  ticketBack.setAttribute('aria-hidden',String(!backVisible));
+  ticketFlip.textContent=backVisible?'Show Front':'Show Back';
+}
+ticketFlip.addEventListener('click',()=>{
+  setTicketAngle(Math.round(ticketYaw/180)*180+180);
+});
+ticketPreview.addEventListener('pointerdown',event=>{
+  if(event.button!==0||ticketDrag||!event.target.closest('.ticket-card')) return;
+  ticketDrag={id:event.pointerId,x:event.clientX,y:event.clientY,yaw:ticketYaw};
+  ticketPreview.classList.add('ticket-dragging');
+  ticketPreview.setPointerCapture(event.pointerId);
+});
+ticketPreview.addEventListener('pointermove',event=>{
+  if(event.pointerId!==ticketDrag?.id) return;
+  const pitch=Math.max(-25,Math.min(25,(ticketDrag.y-event.clientY)*.35));
+  setTicketAngle(ticketDrag.yaw+(event.clientX-ticketDrag.x)*1.35,pitch);
+});
+function releaseTicketPointer(event){
+  if(event.pointerId!==ticketDrag?.id) return;
+  ticketDrag=null;
+  ticketPreview.classList.remove('ticket-dragging');
+  setTicketAngle(ticketYaw);
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture']) ticketPreview.addEventListener(type,releaseTicketPointer);
 ticketMotion.addEventListener('click',()=>{
   const paused=ticketPreview.classList.toggle('motion-paused');
   ticketMotion.textContent=paused?'Resume Animation':'Pause Animation';
@@ -651,30 +723,21 @@ function drawSouvenir(show,fan,seating,liveFoil=false){
   const city=cityName(show);
   const venue=show.venue==='TBA'?(show.festival||'Venue TBA'):show.venue;
   const date=show.end?dateLabel(show.date)+' – '+fullDate(show.end):fullDate(show.date);
-  const ink='#201629',pink='#ff7bae';
+  const ink='#201629',pink='#ff7bae',paper='#f5efe3';
   const write=(value,x,y,font,fill=ink,max=590,align='center')=>{
     ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.fillText(value,x,y,max);
   };
-  const paper=ctx.createLinearGradient(0,650,680,1080);
-  paper.addColorStop(0,'#bfc4d1');
-  paper.addColorStop(.33,'#f8f9fc');
-  paper.addColorStop(.57,'#c3c9d6');
-  paper.addColorStop(.77,'#f0f2f8');
-  paper.addColorStop(1,'#adb4c3');
   ctx.beginPath();ctx.roundRect(6,6,668,1078,49);ctx.fillStyle=paper;ctx.fill();
   ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.stroke();ctx.save();ctx.clip();
   if(liveFoil){
     ctx.clearRect(24,24,632,571);
   }else{
     const foil=ctx.createLinearGradient(35,32,650,600);
-    foil.addColorStop(0,'#929bab');
-    foil.addColorStop(.26,'#e7ecf6');
-    foil.addColorStop(.37,'#fff');
-    foil.addColorStop(.50,'#a4aebe');
-    foil.addColorStop(.54,'#d4dae5');
-    foil.addColorStop(.71,'#fff');
-    foil.addColorStop(.83,'#c6cede');
-    foil.addColorStop(1,'#969fac');
+    foil.addColorStop(0,'#ef759b');
+    foil.addColorStop(.27,'#ffe5dd');
+    foil.addColorStop(.52,'#99e8f8');
+    foil.addColorStop(.76,'#c29ae5');
+    foil.addColorStop(1,'#ff9fbb');
     ctx.fillStyle=foil;ctx.fillRect(24,24,632,571);
   }
   ctx.fillStyle=ink;ctx.fillRect(24,24,632,8);ctx.fillRect(24,587,632,8);
@@ -719,6 +782,7 @@ $('ticket-form').addEventListener('submit',event=>{
   $('ticket-hint').hidden=true;
   $('ticket-actions').hidden=false;
   ticketPreview.hidden=false;
+  setTicketAngle(Math.round(ticketYaw/360)*360);
   preview.scrollIntoView({block:'nearest'});
 });
 $('ticket-print').addEventListener('click',()=>{
@@ -730,3 +794,23 @@ $('ticket-print').addEventListener('click',()=>{
   try {window.print();}
   finally {document.body.classList.remove('printing-ticket');printable.remove();}
 });
+
+const backdrop=$('site-backdrop');
+const backdropToggle=$('backdrop-motion');
+const backdropPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+let backdropPaused=false;
+async function syncBackdrop(){
+  if(backdropPreference.matches||backdropPaused) backdrop.pause();
+  else{
+    try{await backdrop.play();}
+    catch{ /* The background control remains available if autoplay is blocked. */ }
+  }
+  backdropToggle.hidden=backdropPreference.matches;
+  backdropToggle.textContent=backdrop.paused?'Play Background':'Pause Background';
+}
+backdropToggle.addEventListener('click',()=>{
+  backdropPaused=!backdrop.paused;
+  syncBackdrop();
+});
+backdropPreference.addEventListener('change',syncBackdrop);
+syncBackdrop();
