@@ -92,9 +92,35 @@ const mapDots=[...new Set([...playedCities,...upcomingCities])].map(city=>{
     (played?'<circle class="map-dot-played" cx="'+x+'" cy="'+y+'" r="1.7"/>':'');
 }).join('');
 let currentMap='world';
+let mapView=mapViews.world;
+let mapScale=1;
+const mapMaxScale=6;
+const zoomIn=$('map-zoom-in');
+const zoomOut=$('map-zoom-out');
+function applyMapView(){
+  map.setAttribute('viewBox',mapView.join(' '));
+  zoomIn.disabled=mapScale===mapMaxScale;
+  zoomOut.disabled=mapScale===1;
+}
+function zoomMap(factor,anchor){
+  const scale=Math.min(mapMaxScale,Math.max(1,mapScale*factor));
+  if(Math.abs(scale-mapScale)<.00001) return false;
+  const [baseX,baseY,baseWidth,baseHeight]=mapViews[currentMap];
+  const [x,y,width,height]=mapView;
+  const newWidth=baseWidth/scale;
+  const newHeight=baseHeight/scale;
+  const [ax,ay]=anchor||[x+width/2,y+height/2];
+  mapView=[
+    Math.max(baseX,Math.min(baseX+baseWidth-newWidth,ax-(ax-x)*newWidth/width)),
+    Math.max(baseY,Math.min(baseY+baseHeight-newHeight,ay-(ay-y)*newHeight/height)),
+    newWidth,newHeight
+  ];
+  mapScale=scale;
+  applyMapView();
+  return true;
+}
 function renderMap(region){
-  currentMap=region;
-  map.setAttribute('viewBox',mapViews[region].join(' '));
+  applyMapView();
   map.setAttribute('data-region',region);
   const labels=countryGroups.filter(([,area])=>area===region).map(([name,,lat,lon])=>{
     const [x,y]=project([lat,lon]);
@@ -130,9 +156,29 @@ window.setInterval(()=>{
 $('map-controls').addEventListener('click',event=>{
   const button=event.target.closest('[data-map]');
   if(!button) return;
-  renderMap(button.dataset.map);
+  currentMap=button.dataset.map;
+  mapView=mapViews[currentMap];
+  mapScale=1;
+  renderMap(currentMap);
   $('map-controls').querySelectorAll('button').forEach(control=>control.setAttribute('aria-pressed',String(control===button)));
 });
+zoomIn.addEventListener('click',()=>zoomMap(1.35));
+zoomOut.addEventListener('click',()=>zoomMap(1/1.35));
+map.addEventListener('wheel',event=>{
+  if(event.ctrlKey||event.metaKey||!event.deltaY) return;
+  const matrix=map.getScreenCTM();
+  if(!matrix) return;
+  const point=map.createSVGPoint();
+  point.x=event.clientX;
+  point.y=event.clientY;
+  const location=point.matrixTransform(matrix.inverse());
+  const [x,y,width,height]=mapView;
+  const anchor=location.x>=x&&location.x<=x+width&&location.y>=y&&location.y<=y+height?
+    [location.x,location.y]:null;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?map.clientHeight:1;
+  const delta=Math.max(-240,Math.min(240,event.deltaY*unit));
+  if(zoomMap(Math.exp(-delta*.0024),anchor)) event.preventDefault();
+},{passive:false});
 
 
 const stampKey = event => event.date + '|' + event.city;
@@ -242,15 +288,17 @@ function passportPages(){return Math.max(1,Math.ceil(chosenStamps.length/stampsP
 function pageStamps(page){return chosenStamps.slice((page-1)*stampsPerPage,page*stampsPerPage).map(id=>stampable.get(id));}
 function passportSheet(page,editable){
   const shows=pageStamps(page);
-  return '<div class="book-page"><h3>Tour stamps · '+page+'</h3>'+(shows.length?
-    '<div class="stamp-paper"><div class="stamp-field">'+shows.map((show,index)=>{
+  return '<div class="book-page"><h3>Tour stamps · '+page+'</h3>'+
+    (!shows.length?'<p>Your concert stamps will appear here.</p>':'')+
+    '<div class="stamp-paper"><span class="passport-oval-logo stamp-watermark" aria-hidden="true"><img src="'+coverLogoSources[1]+'" alt=""></span>'+
+    '<img class="stamp-tally" src="'+coverLogoSources[0]+'" alt=""><div class="stamp-field">'+shows.map((show,index)=>{
       const id=stampKey(show);
       const [x,y]=stampPosition(id,index);
       const name=escapeHTML(cityName(show));
       return '<div class="star-stamp'+(id===selectedStamp&&editable?' selected-stamp':'')+'" style="left:'+x*100+'%;top:'+y*100+'%" '+
         (editable?'data-stamp="'+escapeHTML(id)+'" tabindex="0" aria-label="Move '+name+' stamp"':'')+
         '>'+stampArtwork(show)+'</div>';
-    }).join('')+'</div></div>':'<p>Your concert stamps will appear here.</p>')+'</div>';
+    }).join('')+'</div></div></div>';
 }
 const coverFigures=[
   "M58 200Q46 187 50 170L45 161 52 154 47 144 59 140 58 128 70 131 78 120 89 127 102 122 112 132 124 135 124 146 133 152 130 169Q134 192 115 207L126 220 132 263 123 294 127 338 104 339 96 282 89 299 92 337 68 337 69 291 60 261 58 225 68 207Z",
@@ -265,10 +313,9 @@ function coverMark(){
     '<g fill="'+coverInk+'">'+coverFigures.map(path=>'<path d="'+path+'"/>').join('')+'</g></svg>';
 }
 const coverLogoSources=['passport-tally.jpg','passport-oval.jpg'];
-const passportFrameSource='passport-chrome-frame.png';
 const coverOvalCrop=[.253,.21,.496,.312];
 function passportCover(){
-  return '<div class="book-cover passport-cover"><img class="passport-chrome-frame" src="'+passportFrameSource+'" alt=""><div class="cover-frame"><img class="passport-tally-logo" src="'+coverLogoSources[0]+'" alt="5SOS tally logo">'+
+  return '<div class="book-cover passport-cover"><div class="cover-frame"><img class="passport-tally-logo" src="'+coverLogoSources[0]+'" alt="5SOS tally logo">'+
     '<h3>PASSPORT</h3><div class="cover-mark">'+coverMark()+'</div>'+
     '<div class="cover-signature"><span class="passport-oval-logo"><img src="'+coverLogoSources[1]+'" alt="Oval star logo"></span>'+
     '<p class="cover-tour">EVERYONE’S A STAR!<br><span>WORLD TOUR</span></p></div></div></div>';
@@ -406,8 +453,8 @@ $('passport-restore').addEventListener('click',()=>{
     savePassport('Passport stamps restored.');
   }catch{$('passport-note').textContent='That passport code could not be restored.';}
 });
-function loadCoverLogos(){
-  return Promise.all([...coverLogoSources,passportFrameSource].map(src=>new Promise((resolve,reject)=>{
+function loadPassportLogos(){
+  return Promise.all(coverLogoSources.map(src=>new Promise((resolve,reject)=>{
     const image=new Image();
     image.onload=()=>resolve(image);
     image.onerror=reject;
@@ -417,35 +464,39 @@ function loadCoverLogos(){
 function drawPassportPage(page,logos){
   const canvas=document.createElement('canvas');
   canvas.width=1200;
-  canvas.height=page?720:1665;
+  canvas.height=page?720:1500;
   const ctx=canvas.getContext('2d');
   ctx.fillStyle=page?'#faf0d9':coverPaper;
-  if(page) ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.textAlign='center';
+  const [tally,oval]=logos;
+  const [ox,oy,ow,oh]=coverOvalCrop;
+  const drawOval=(x,y,width,height)=>ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,x,y,width,height);
   if(!page){
-    const [tally,oval,frame]=logos;
-    ctx.fillRect(125,122,950,1404);
-    ctx.save();
-    ctx.filter='brightness(.72) contrast(.84) saturate(.58)';
-    ctx.drawImage(frame,0,0,canvas.width,canvas.height);
-    ctx.restore();
+    ctx.strokeStyle=coverInk;ctx.lineWidth=9;ctx.strokeRect(55,55,1090,1390);
     ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(tally,500,242,200,152);
+    ctx.drawImage(tally,460,110,280,213);
     ctx.globalCompositeOperation='source-over';
     ctx.fillStyle=coverInk;
-    ctx.font='900 140px Impact, Arial Black, sans-serif';ctx.fillText('PASSPORT',600,538,750);
-    ctx.save();ctx.translate(226,470);ctx.scale(1.62,1.62);
+    ctx.font='900 154px Impact, Arial Black, sans-serif';ctx.fillText('PASSPORT',600,486,1040);
+    ctx.save();ctx.translate(140,390);ctx.scale(2,2);
     coverFigures.forEach(path=>ctx.fill(new Path2D(path)));
     ctx.restore();
-    const [ox,oy,ow,oh]=coverOvalCrop;
     ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(oval,ox*oval.width,oy*oval.height,ow*oval.width,oh*oval.height,485,1100,230,105);
+    drawOval(485,1128,230,105);
     ctx.globalCompositeOperation='source-over';
-    ctx.font='bold 58px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1282,640);
-    ctx.font='bold 38px sans-serif';ctx.fillText('WORLD TOUR',600,1340);
+    ctx.font='bold 66px sans-serif';ctx.fillText('EVERYONE’S A STAR!',600,1307);
+    ctx.font='bold 40px sans-serif';ctx.fillText('WORLD TOUR',600,1372);
   }else{
     ctx.fillStyle='#30223e';ctx.font='bold 58px sans-serif';
     ctx.fillText('TOUR STAMPS · '+page,600,105);
+    ctx.save();
+    ctx.globalCompositeOperation='multiply';
+    ctx.globalAlpha=.11;
+    drawOval(440,287,320,146);
+    ctx.globalAlpha=.17;
+    ctx.drawImage(tally,1073,606,92,70);
+    ctx.restore();
     pageStamps(page).forEach((show,index)=>{
       const [px,py]=stampPosition(stampKey(show),index);
       const x=180+840*px,y=285+300*py;
@@ -468,21 +519,24 @@ function downloadPassport(blob,extension){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 $('passport-png').addEventListener('click',async ()=>{
-  const pages=exportPages();
-  if(pages[0]===0){
-    try{drawPassportPage(0,await loadCoverLogos()).toBlob(blob=>{if(blob) downloadPassport(blob,'png');},'image/png');}
-    catch{$('passport-note').textContent='Could not load the cover artwork.';}
-    return;
+  try{
+    const logos=await loadPassportLogos();
+    const pages=exportPages();
+    let image;
+    if(pages[0]===0) image=drawPassportPage(0,logos);
+    else{
+      image=document.createElement('canvas');
+      image.width=1200;
+      image.height=720*pages.length;
+      const context=image.getContext('2d');
+      pages.forEach((page,index)=>context.drawImage(drawPassportPage(page,logos),0,index*720));
+    }
+    image.toBlob(blob=>{
+      if(blob) downloadPassport(blob,'png');
+      else $('passport-note').textContent='Could not export the image in this browser.';
+    },'image/png');
   }
-  const sheet=document.createElement('canvas');
-  sheet.width=1200;
-  sheet.height=720*pages.length;
-  const context=sheet.getContext('2d');
-  pages.forEach((page,index)=>context.drawImage(drawPassportPage(page),0,index*720));
-  sheet.toBlob(blob=>{
-    if(blob) downloadPassport(blob,'png');
-    else $('passport-note').textContent='Could not export the image in this browser.';
-  },'image/png');
+  catch{$('passport-note').textContent='Could not export the image in this browser.';}
 });
 function makePassportPDF(canvases){
   // Use one JPEG image per PDF page to preserve the same stamp positions as the PNG.
@@ -522,8 +576,8 @@ function makePassportPDF(canvases){
 }
 $('passport-print').addEventListener('click',async ()=>{
   try{
+    const logos=await loadPassportLogos();
     const pages=exportPages();
-    const logos=pages[0]===0?await loadCoverLogos():null;
     downloadPassport(makePassportPDF(pages.map(page=>drawPassportPage(page,logos))),'pdf');
   }
   catch{$('passport-note').textContent='Could not export the PDF in this browser.';}
@@ -597,21 +651,30 @@ function drawSouvenir(show,fan,seating,liveFoil=false){
   const city=cityName(show);
   const venue=show.venue==='TBA'?(show.festival||'Venue TBA'):show.venue;
   const date=show.end?dateLabel(show.date)+' – '+fullDate(show.end):fullDate(show.date);
-  const ink='#201629',paper='#f5efe3',pink='#ff7bae',yellow='#edfa88',aqua='#8ce3e9';
+  const ink='#201629',pink='#ff7bae';
   const write=(value,x,y,font,fill=ink,max=590,align='center')=>{
     ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.fillText(value,x,y,max);
   };
+  const paper=ctx.createLinearGradient(0,650,680,1080);
+  paper.addColorStop(0,'#bfc4d1');
+  paper.addColorStop(.33,'#f8f9fc');
+  paper.addColorStop(.57,'#c3c9d6');
+  paper.addColorStop(.77,'#f0f2f8');
+  paper.addColorStop(1,'#adb4c3');
   ctx.beginPath();ctx.roundRect(6,6,668,1078,49);ctx.fillStyle=paper;ctx.fill();
   ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.stroke();ctx.save();ctx.clip();
   if(liveFoil){
     ctx.clearRect(24,24,632,571);
   }else{
     const foil=ctx.createLinearGradient(35,32,650,600);
-    foil.addColorStop(0,'#ef759b');
-    foil.addColorStop(.27,'#ffe5dd');
-    foil.addColorStop(.52,'#99e8f8');
-    foil.addColorStop(.76,'#c29ae5');
-    foil.addColorStop(1,'#ff9fbb');
+    foil.addColorStop(0,'#929bab');
+    foil.addColorStop(.26,'#e7ecf6');
+    foil.addColorStop(.37,'#fff');
+    foil.addColorStop(.50,'#a4aebe');
+    foil.addColorStop(.54,'#d4dae5');
+    foil.addColorStop(.71,'#fff');
+    foil.addColorStop(.83,'#c6cede');
+    foil.addColorStop(1,'#969fac');
     ctx.fillStyle=foil;ctx.fillRect(24,24,632,571);
   }
   ctx.fillStyle=ink;ctx.fillRect(24,24,632,8);ctx.fillRect(24,587,632,8);

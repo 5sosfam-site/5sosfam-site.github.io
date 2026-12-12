@@ -47,7 +47,13 @@
 <div id="map-controls" class="map-controls" aria-label="Map region">
 <button type="button" data-map="world" aria-pressed="true">World</button><button type="button" data-map="americas" aria-pressed="false">Americas</button><button type="button" data-map="europe" aria-pressed="false">Europe</button><button type="button" data-map="asia" aria-pressed="false">Asia & Oceania</button>
 </div>
-<svg id="world-map" viewBox="0 0 900 350" role="img" aria-label="World map showing played and upcoming 5SOS tour stops"></svg>
+<div class="map-surface">
+  <svg id="world-map" viewBox="0 0 900 350" role="img" aria-label="World map showing played and upcoming 5SOS tour stops"></svg>
+  <div class="map-zoom" role="group" aria-label="Map zoom">
+    <button id="map-zoom-in" type="button" aria-label="Zoom in">+</button>
+    <button id="map-zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+  </div>
+</div>
 <div class="legend"><span><i class="played-dot"></i> Played route</span><span><i class="upcoming-dot"></i> Upcoming route</span></div>
 </div></section>
 <div id="stats" class="stats"></div>

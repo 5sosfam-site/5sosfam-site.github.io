@@ -96,20 +96,23 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   .era-hero .intro{padding-inline:var(--space)}
   .era-art{width:min(94%,420px)}
 }
-.book-cover.passport-cover{
-  position:relative;isolation:isolate;box-sizing:border-box;overflow:hidden;
-  aspect-ratio:686/952;padding:0;border:0;background:none;
+.stamp-paper .stamp-watermark,.stamp-tally{position:absolute;pointer-events:none;mix-blend-mode:multiply}
+.stamp-paper .stamp-watermark{
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  width:clamp(96px,32%,180px);height:auto;aspect-ratio:2.18;opacity:.11;
 }
-.passport-cover::before{
-  content:"";position:absolute;inset:7.3% 10.4%;z-index:-2;border-radius:20px;
-  background:#ee83ae radial-gradient(#bd608e 1px,transparent 1px) 0 0/15px 15px;
+.stamp-watermark img{width:201.6%;left:-51%;top:-67.6%}
+.stamp-tally{right:.75rem;bottom:.6rem;width:clamp(27px,8%,46px);height:auto;opacity:.17}
+.stamp-paper .stamp-field{z-index:1}
+
+.map-surface{position:relative}
+.map-zoom{position:absolute;top:.4rem;right:.4rem;display:grid;gap:.35rem;z-index:1}
+.map-zoom button{
+  width:44px;height:44px;background:#262130;border:1px solid #695872;
+  border-radius:8px;font-size:1.5rem;line-height:1;color:var(--ink);
 }
-.passport-chrome-frame{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
-.passport-cover .cover-frame{border:0;padding:14% 17% 16%;min-height:0}
-.passport-cover .cover-frame h3{font-size:clamp(1.75rem,5vw,3.35rem);margin:0}
-.passport-cover .passport-tally-logo{width:clamp(35px,7vw,65px)}
-.passport-cover .cover-tour{font-size:clamp(.73rem,2.2vw,1.05rem)}
-.passport-cover .cover-tour span{font-size:.72rem}
+.map-zoom button:hover:not(:disabled){background:#412d46;border-color:var(--pink)}
+.map-zoom button:disabled{opacity:.45;cursor:default}
 
 @keyframes star-extra-drift{
   0%,100%{translate:0 0;opacity:.66}
@@ -139,9 +142,6 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
   margin-inline-start:-3.5%;font:900 178px/1 Impact,"Arial Black",system-ui,sans-serif;
   filter:drop-shadow(0 0 6px #ff66cb) drop-shadow(0 0 15px #ec128aa1);
 }
-.passport-chrome-frame{filter:brightness(.72) contrast(.84) saturate(.58)}
-.passport-cover .cover-signature{translate:0 -.45rem}
-.passport-cover .cover-tour{font-size:clamp(.68rem,2.15vw,.98rem)}
 
 .ticket-preview[hidden],.ticket-placeholder[hidden]{display:none}
 .ticket-preview{
@@ -152,15 +152,15 @@ h1,h2,.titlebar,.month{text-transform:uppercase}h3:not(.titlebar):not(.month),h4
 .ticket-card #ticket-image{display:block;position:relative;width:100%;height:auto;filter:none}
 .ticket-foil{
   position:absolute;inset:2.19% 3.5% auto;height:52.5%;overflow:hidden;
-  background:radial-gradient(ellipse at 15% 75%,#ff81a7 0,transparent 56%),
-    radial-gradient(ellipse at 79% 25%,#a4f4ff 0,transparent 50%),
-    linear-gradient(123deg,#ffb3c5 5%,#fff1df 23%,#c493e7 40%,#a4e2fb 58%,#f48ab7 79%,#ffe4de 94%);
+  background:radial-gradient(ellipse at 15% 75%,#e6eaf980 0,transparent 52%),
+    radial-gradient(ellipse at 79% 25%,#f2e0fa65 0,transparent 48%),
+    linear-gradient(123deg,#8993a4 5%,#c7cfdd 20%,#fff 28%,#eef2fb 34%,#909bac 43%,#c1c9d7 48%,#fcfdff 58%,#d4dbe8 65%,#8993a3 76%,#f3f5fb 88%,#9da6b5 99%);
   background-size:170% 150%,180% 160%,235% 215%;
 }
 .ticket-foil::after{
   content:"";position:absolute;inset:-20%;pointer-events:none;
   background:repeating-linear-gradient(128deg,#fff2 0 1px,transparent 1px 5px),
-    linear-gradient(126deg,transparent 34%,#fff7 47%,#fff2 52%,transparent 65%);
+    linear-gradient(126deg,transparent 36%,#fff9 47%,#fff2 50%,transparent 59%);
 }
 .ticket-actions #ticket-motion{grid-column:1/-1;font-size:.85rem;justify-self:center}
 @keyframes ticket-float{
