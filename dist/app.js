@@ -215,14 +215,16 @@ for(const id of ['song-search','song-filter']) $(id).addEventListener('input',re
 function navigate(){
   const songs=location.hash==='#songs';
   const passport=location.hash==='#passport';
-  $('tour-panel').hidden=songs||passport;
+  const ticket=location.hash==='#ticket';
+  $('tour-panel').hidden=songs||passport||ticket;
+  $('ticket-panel').hidden=!ticket;
   $('passport-panel').hidden=!passport;
   $('songs-panel').hidden=!songs;
   document.querySelectorAll('nav a').forEach(link=>{
-    if(link.getAttribute('href')===(songs?'#songs':passport?'#passport':'#tour')) link.setAttribute('aria-current','page');
+    if(link.getAttribute('href')===(songs?'#songs':passport?'#passport':ticket?'#ticket':'#tour')) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   });
-  if(songs || passport || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
+  if(songs || passport || ticket || location.hash==='#tour-content') $('tour-content').scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',navigate);
 $('songs-played').textContent=catalog.flatMap(album=>album.songs).filter(song=>status(song).includes('surprise')).length;

@@ -480,3 +480,107 @@ document.addEventListener('pointermove',event=>{
   parent.append(star);
   setTimeout(()=>star.remove(),600);
 },{passive:true});
+
+const ticketCities=new Map();
+for(const show of allShows){
+  const city=cityName(show);
+  if(!ticketCities.has(city)) ticketCities.set(city,[]);
+  ticketCities.get(city).push(show);
+}
+const ticketCity=$('ticket-city');
+ticketCity.innerHTML=[...ticketCities.keys()].sort((a,b)=>countryFor(a).localeCompare(countryFor(b))||a.localeCompare(b))
+  .map(city=>'<option value="'+escapeHTML(city)+'">'+escapeHTML(countryFor(city)+' · '+city)+'</option>').join('');
+if(ticketCities.has('Jakarta')) ticketCity.value='Jakarta';
+let ticketDateIndex=0;
+function renderTicketDates(){
+  const shows=ticketCities.get(ticketCity.value)||[];
+  $('ticket-dates').innerHTML=shows.map((show,index)=>'<button type="button" data-ticket-date="'+index+'" aria-pressed="'+
+    String(index===ticketDateIndex)+'">'+escapeHTML(show.end?dateLabel(show.date)+' – '+dateLabel(show.end):
+      formatDate(show.date,{day:'numeric',month:'short',year:'numeric'}))+'</button>').join('');
+}
+const clearTicketPreview=()=>{
+  $('ticket-image').hidden=true;
+  $('ticket-actions').hidden=true;
+  $('ticket-hint').hidden=false;
+};
+ticketCity.addEventListener('change',()=>{ticketDateIndex=0;renderTicketDates();clearTicketPreview();});
+$('ticket-dates').addEventListener('click',event=>{
+  const button=event.target.closest('[data-ticket-date]');
+  if(!button) return;
+  ticketDateIndex=Number(button.dataset.ticketDate);
+  for(const item of $('ticket-dates').querySelectorAll('button')){
+    item.setAttribute('aria-pressed',String(item===button));
+  }
+  clearTicketPreview();
+});
+$('ticket-form').addEventListener('input',clearTicketPreview);
+renderTicketDates();
+
+function drawSouvenir(show,fan,seating){
+  const canvas=document.createElement('canvas');
+  canvas.width=680;
+  canvas.height=1090;
+  const ctx=canvas.getContext('2d');
+  const city=cityName(show);
+  const venue=show.venue==='TBA'?(show.festival||'Venue TBA'):show.venue;
+  const date=show.end?dateLabel(show.date)+' – '+fullDate(show.end):fullDate(show.date);
+  const ink='#201629',paper='#f5efe3',pink='#ff7bae',yellow='#edfa88',aqua='#8ce3e9';
+  const write=(value,x,y,font,fill=ink,max=590,align='center')=>{
+    ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.fillText(value,x,y,max);
+  };
+  ctx.beginPath();ctx.roundRect(6,6,668,1078,49);ctx.fillStyle=paper;ctx.fill();
+  ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.stroke();ctx.save();ctx.clip();
+  ctx.fillStyle=ink;ctx.fillRect(24,24,632,571);
+  ctx.fillStyle=pink;ctx.fillRect(24,24,632,19);
+  ctx.fillStyle=aqua;ctx.fillRect(24,576,632,19);
+  write('5 SECONDS OF SUMMER',340,111,'bold 26px monospace',aqua,565);
+  write('EVERYONE’S',340,255,'900 94px Impact, sans-serif',paper,568);
+  write('A STAR!',340,356,'900 132px Impact, sans-serif',yellow,555);
+  write('WORLD TOUR',340,419,'bold 31px monospace',pink);
+  write('★   ✦   ★',340,482,'bold 37px sans-serif',aqua);
+  write('FAN-MADE SOUVENIR · NOT VALID FOR ENTRY',340,537,'bold 19px monospace',paper);
+  ctx.strokeStyle='#887b8b';ctx.lineWidth=3;ctx.setLineDash([10,9]);
+  ctx.beginPath();ctx.moveTo(31,640);ctx.lineTo(650,640);ctx.stroke();ctx.setLineDash([]);
+  write('LIVE IN',48,708,'bold 24px monospace',ink,550,'left');
+  write(city.toLocaleUpperCase('en'),48,775,'900 63px Impact, sans-serif',ink,582,'left');
+  write(venue,48,828,'bold 27px sans-serif',ink,580,'left');
+  write(date,48,870,'bold 25px monospace',ink,580,'left');
+  if(fan) write(fan,48,927,'bold 25px sans-serif',ink,580,'left');
+  if(seating) write(seating,48,967,'bold 22px monospace',ink,580,'left');
+  ctx.fillStyle=pink;ctx.fillRect(42,1004,596,41);
+  write('5SOSFAM   ✦   SOUVENIR TICKET',340,1031,'bold 19px monospace',ink,570);
+  ctx.restore();
+  ctx.globalCompositeOperation='destination-out';
+  for(const x of [6,674]){ctx.beginPath();ctx.arc(x,640,20,0,2*Math.PI);ctx.fill();}
+  ctx.globalCompositeOperation='source-over';
+  return canvas.toDataURL('image/png');
+}
+$('ticket-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const show=(ticketCities.get(ticketCity.value)||[])[ticketDateIndex];
+  if(!show) return;
+  const values=new FormData(event.currentTarget);
+  const fan=String(values.get('fan')||'').trim();
+  const seating=['section','row','seat'].flatMap(field=>{
+    const value=String(values.get(field)||'').trim();
+    return value?[field.toUpperCase()+' '+value]:[];
+  }).join('  ·  ');
+  const source=drawSouvenir(show,fan,seating);
+  const preview=$('ticket-image');
+  preview.src=source;
+  preview.alt='5SOS souvenir ticket for '+cityName(show)+' on '+fullDate(show.date);
+  $('ticket-save').href=source;
+  $('ticket-save').download='5SOS-'+key(cityName(show))+'-'+show.date+'.png';
+  $('ticket-hint').hidden=true;
+  $('ticket-actions').hidden=false;
+  preview.hidden=false;
+  preview.scrollIntoView({block:'nearest'});
+});
+$('ticket-print').addEventListener('click',()=>{
+  const printable=$('ticket-image').cloneNode();
+  printable.id='ticket-print-sheet';
+  document.body.append(printable);
+  document.body.classList.add('printing-ticket');
+  try {window.print();}
+  finally {document.body.classList.remove('printing-ticket');printable.remove();}
+});

@@ -13,11 +13,11 @@
 <div class="wrap masthead">
 <section class="window hero" aria-labelledby="hero-title">
 <div class="titlebar"><span>WORLD_TOUR_TRACKER.EXE</span><span aria-hidden="true">✦ ★ ✧</span></div>
-<div class="intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p><h1 id="hero-title">EVERYONE’S<br><em>A STAR!</em></h1><div class="progress-line"><label for="tour-progress">Tour progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
+<div class="intro"><div class="hero-copy"><p class="tag">5 SECONDS OF SUMMER · WORLD TOUR</p><h1 id="hero-title">EVERYONE’S<br><em>A STAR!</em></h1><div class="progress-line"><label for="tour-progress">Tour Progress</label><strong id="progress-pct"></strong></div><progress id="tour-progress" max="100" value="0"></progress><p id="progress-label" class="subtitle"></p></div>
 <div class="art" aria-hidden="true"><div class="orbit"></div><span class="big-star">★</span><span class="spark pink">✦</span><span class="spark blue">✦</span><span class="spark small">★</span></div></div>
 </section>
 <div class="tour-strip"><div id="next-show" class="ticket"></div><div id="last-show"></div></div>
-<nav class="tabs" aria-label="Site sections"><a href="#tour">Tour</a><a href="#songs">Songs</a><a href="#passport">5SOS Passport</a></nav>
+<nav class="tabs" aria-label="Site sections"><a href="#tour">Tour</a><a href="#songs">Songs</a><a href="#ticket">Ticket</a><a href="#passport">5SOS Passport</a></nav>
 </div>
 <main class="wrap" id="tour-content">
 <section id="tour-panel" aria-labelledby="tour-title">
@@ -31,35 +31,55 @@
 <div class="legend"><span><i class="played-dot"></i> Played route</span><span><i class="upcoming-dot"></i> Upcoming route</span></div>
 </div></section>
 <div id="stats" class="stats"></div>
-<div class="heading"><div><p class="tag">SHOW DATES & SETLISTS</p><h2 id="tour-title">Tour dates</h2></div></div>
+<div class="heading"><div><p class="tag">SHOW DATES & SETLISTS</p><h2 id="tour-title">Tour Dates</h2></div></div>
 <div class="controls">
 <label>Search<input id="tour-search" type="search" placeholder="City, venue or song"></label>
 
 <label>Region<select id="region"><option value="">All regions</option><option>Europe</option><option>North America</option><option>Latin America</option><option>Oceania</option><option>Asia</option></select></label>
-<label>Event type<select id="kind"><option value="">All event types</option><option>Concert</option><option>Festival</option><option>Afterparty</option></select></label>
+<label>Event Type<select id="kind"><option value="">All event types</option><option>Concert</option><option>Festival</option><option>Afterparty</option></select></label>
 </div>
 <div class="show-filters" id="show-filters" role="group" aria-label="Show dates"><button type="button" data-status="all" aria-pressed="true">All</button><button type="button" data-status="past" aria-pressed="false">Past</button><button type="button" data-status="upcoming" aria-pressed="false">Upcoming</button></div><p id="tour-count" class="muted" aria-live="polite"></p><div id="events"></div>
 </section>
 <section id="songs-panel" hidden aria-labelledby="songs-title">
-<div class="heading"><div><p class="tag">SONG ARCHIVE</p><h2 id="songs-title">Surprise songs</h2></div></div>
+<div class="heading"><div><p class="tag">SONG ARCHIVE</p><h2 id="songs-title">Surprise Songs</h2></div></div>
 <p class="muted">Counts show nights when a track was recorded as the surprise song.</p>
 <div class="songs-layout"><div class="songs-overview"><div id="song-quick-filters" class="song-quick-filters" role="group" aria-label="Surprise song filters"><button type="button" data-song-filter="surprise" aria-pressed="false"><strong id="songs-played"></strong>Played</button><button type="button" data-song-filter="notyet" aria-pressed="false"><strong id="songs-notyet"></strong>Not Yet</button></div><section class="window count-window"><h3 class="titlebar">PLAY_COUNT_CHART <span aria-hidden="true">★</span></h3><div id="ranking" class="ranking"></div></section></div><div class="catalog-panel">
-<div class="section-head"><h3>Browse by album</h3><a href="https://open.spotify.com/intl-tr/artist/5Rl15oVamLq7FbSb0NNBNy/discography/all" target="_blank" rel="noopener">Spotify discography</a></div>
-<div class="controls"><label>Search songs<input id="song-search" type="search" placeholder="e.g. Start Over"></label><label>Performance status<select id="song-filter"><option value="">All songs</option><option value="surprise">Played as a surprise</option><option value="notyet">Not yet recorded</option><option value="main">Main set / encore</option><option value="other">Festival / extra / solo</option></select></label></div>
+<div class="section-head"><h3>Browse By Album</h3></div>
+<div class="controls"><label>Search Songs<input id="song-search" type="search" placeholder="e.g. Start Over"></label><label>Performance Status<select id="song-filter"><option value="">All songs</option><option value="surprise">Played as a surprise</option><option value="notyet">Not yet recorded</option><option value="main">Main set / encore</option><option value="other">Festival / extra / solo</option></select></label></div>
 <p class="muted" id="song-count" aria-live="polite"></p><div id="albums"></div></div></div>
+</section>
+<section id="ticket-panel" hidden aria-labelledby="ticket-title">
+<div class="heading"><h2 id="ticket-title">Souvenir Ticket</h2></div>
+<div class="ticket-maker-layout">
+<section class="window ticket-maker">
+<h3 class="titlebar">TICKET_MAKER.EXE <span aria-hidden="true">★</span></h3>
+<form id="ticket-form" class="padded">
+<label for="ticket-city">Country / City</label><select id="ticket-city" required></select>
+<fieldset><legend>Date</legend><div id="ticket-dates" class="ticket-dates"></div></fieldset>
+<label for="ticket-name">Your Name <span>(Optional)</span></label><input id="ticket-name" name="fan" maxlength="48" placeholder="e.g. 5SOS Fam" autocomplete="off">
+<div class="ticket-seat"><label>Section<input name="section" maxlength="12" placeholder="A1"></label><label>Row<input name="row" maxlength="12" placeholder="7"></label><label>Seat<input name="seat" maxlength="12" placeholder="13"></label></div>
+<p class="muted">Section, row, and seat are optional.</p>
+<button type="submit" class="primary">Print My Ticket</button>
+</form>
+</section>
+<section class="ticket-output" aria-label="Souvenir Ticket Preview">
+<p id="ticket-hint" class="ticket-placeholder muted">Your Souvenir Ticket Will Appear Here</p>
+<img id="ticket-image" hidden alt="">
+<div id="ticket-actions" class="ticket-actions" hidden><a id="ticket-save" class="primary" download>Save Ticket</a><button id="ticket-print" type="button">Print</button></div>
+</section></div>
 </section>
 <section id="passport-panel" hidden aria-labelledby="passport-title">
 <div class="heading"><div><p class="tag">YOUR TOUR MEMORIES</p><h2 id="passport-title">5SOS Passport</h2></div></div>
 <div class="passport-layout">
 <section class="window"><div class="titlebar">PASSPORT.EXE <span aria-hidden="true">★</span></div>
 <div id="passport-book"></div><p id="stamp-help" class="stamp-help muted" hidden>Select a stamp to delete it. Drag it or use the arrow keys to move it.</p>
-<div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div><div class="padded passport-edit-controls"><button id="passport-edit" type="button" aria-controls="stamp-editor" aria-expanded="false" class="primary">Edit passport</button><div id="stamp-editor" hidden><label for="stamp-date">Choose a concert city and date</label><select id="stamp-date"></select><button id="stamp-add" type="button">Add stamp</button><button id="stamp-delete" type="button" disabled>Delete selected stamp</button></div></div>
+<div class="passport-nav"><button id="page-prev" type="button">Previous</button><span id="page-label"></span><button id="page-next" type="button">Open passport</button></div><div class="padded passport-edit-controls"><button id="passport-edit" type="button" aria-controls="stamp-editor" aria-expanded="false" class="primary">Edit passport</button><div id="stamp-editor" hidden><label for="stamp-date">Choose A Concert City And Date</label><select id="stamp-date"></select><button id="stamp-add" type="button">Add stamp</button><button id="stamp-delete" type="button" disabled>Delete selected stamp</button></div></div>
 <p id="passport-note" class="passport-note" role="status"></p>
 </section>
 <div class="passport-tools">
 <section class="window"><div class="titlebar">SAVE_PASSPORT.EXE <span aria-hidden="true">✧</span></div><div class="padded"><button id="passport-png" type="button">Download PNG</button><button id="passport-print" type="button">Download PDF</button>
-<label for="passport-id">Passport ID</label><input id="passport-id" readonly><label for="passport-code">Backup code</label><input id="passport-code" readonly><button id="passport-copy" type="button">Copy code</button>
-<label for="passport-import">Restore from a code</label><input id="passport-import" placeholder="Paste your passport code"><button id="passport-restore" type="button">Restore stamps</button><p class="muted">Stamps are saved in this browser. Keep your code to restore them on another device.</p>
+<label for="passport-id">Passport ID</label><input id="passport-id" readonly><label for="passport-code">Backup Code</label><input id="passport-code" readonly><button id="passport-copy" type="button">Copy code</button>
+<label for="passport-import">Restore From A Code</label><input id="passport-import" placeholder="Paste your passport code"><button id="passport-restore" type="button">Restore stamps</button><p class="muted">Stamps are saved in this browser. Keep your code to restore them on another device.</p>
 </div></section>
 </div></div>
 </section>
